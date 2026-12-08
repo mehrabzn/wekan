@@ -1,55 +1,45 @@
 # WeKan Customizations (mehrabzn fork)
 
-## Added Features
+## Modern Dark Theme (Updated)
 
-1. **Modern Theme CSS**  
-   File: `client/components/main/modern-theme.css`  
-   To activate: import it in a client file that loads early, e.g. add this line to `client/main.js` or create `client/config/theme-import.js`:
-   ```js
-   import './components/main/modern-theme.css';
-   ```
+File: `client/components/main/modern-theme.css`
 
-2. **Organizational Chat**  
-   Module: `imports/features/chat/messages.js`  
-   Contains Messages & Conversations collections, publications, and methods.  
-   To fully integrate: import the module on both server and client, add Blaze templates/routes, and add a menu entry.
+Refined professional dark theme inspired by modern Kanban designs (Dribbble, Linear-style).
 
-3. **Administrative Letters / Correspondence**  
-   Module: `imports/features/letters/letters.js`  
-   Contains Letters collection, publications, and methods (create, send, update status).  
-   Integration similar to chat: import + UI + routes.
+**To activate on your server:**
 
-## Architecture Note
-All custom code is placed in `imports/features/` and separate CSS so that future upstream merges from wekan/wekan have minimal conflicts.
-
-## Updating Your Running Docker WeKan Server
-
-1. On the server, clone or pull this fork:
+1. Pull the latest changes:
    ```bash
-   git clone https://github.com/mehrabzn/wekan.git wekan-custom
-   cd wekan-custom
+   cd ~/wekan-custom
+   git pull origin main
    ```
 
-2. (Optional) Complete the imports and any UI templates if you want full functionality.
+2. Ensure the CSS is imported. Create or edit `client/config/custom-theme.js`:
+   ```javascript
+   import '../components/main/modern-theme.css';
+   ```
 
-3. Build a custom image:
+3. Rebuild and restart:
    ```bash
-   # Edit docker-compose.yml to enable build section for the wekan service
-   # or use the official Dockerfile
-   docker compose build wekan
+   docker compose up -d --build
    ```
 
-4. In your existing production docker-compose.yml:
-   - Keep the same volumes (database and files)
-   - Change the wekan image to the newly built local image
-   - Restart:
-   ```bash
-   docker compose down
-   docker compose up -d
-   ```
+**Alternative (no rebuild):** Use browser extension Stylus / Stylebot and paste the CSS content.
 
-5. Test the UI and new features.
+## Modules
 
-**Backup your volumes before switching images.**
+- `imports/features/chat/` — Organizational real-time chat
+- `imports/features/letters/` — Administrative correspondence
 
-For full details refer to the original specification documents.
+These are modular and ready for further integration (Blaze templates + routes).
+
+## Server Update Workflow
+
+```bash
+cd ~/wekan-custom
+git pull
+# Edit docker-compose.yml if needed (ROOT_URL, etc.)
+docker compose up -d --build
+```
+
+Always backup volumes before major updates.
