@@ -1,36 +1,43 @@
 # WeKan Customizations (mehrabzn fork)
 
-## 1. اعمال فوری تم جدید (بدون بیلد مجدد)
+## اعمال فوری تم (توصیه فعلی)
 
-بهترین راه برای دیدن ظاهر جدید همین حالا:
-
-1. افزونه **Stylus** یا **Stylebot** را روی مرورگر نصب کنید.
-2. محتوای CSS را از این آدرس کپی کنید:
+1. افزونه **Stylus** را نصب کنید.
+2. CSS را از این آدرس کپی کنید:
    https://raw.githubusercontent.com/mehrabzn/wekan/main/client/components/main/modern-theme.css
-3. برای دامنه WeKan خود ذخیره کنید.
+3. برای دامنه WeKan ذخیره کنید.
 
-ظاهر فوراً اعمال می‌شود.
+این روش فوراً کار می‌کند و نیازی به بیلد مجدد ندارد.
 
-## 2. فایل‌های اضافه‌شده
+## فایل‌های موجود
 
-- `client/components/main/modern-theme.css` — تم تیره حرفه‌ای
-- `imports/features/chat/messages.js` — مدل و متدهای چت
-- `imports/features/chat/chat.html` — قالب UI چت
-- `imports/features/letters/letters.js` — مدل نامه‌ها
-- `imports/features/letters/letters.html` — قالب UI نامه‌ها
+- `client/components/main/modern-theme.css`
+- `imports/features/chat/` (مدل + قالب)
+- `imports/features/letters/` (مدل + قالب)
 
-## 3. نکته مهم درباره Docker
+## تزریق CSS داخل image
 
-Dockerfile رسمی WeKan یک ZIP پیش‌ساخته دانلود می‌کند. فایل‌های سفارشی به‌طور خودکار وارد image نمی‌شوند مگر اینکه فرآیند بیلد Meteor را تغییر دهید یا CSS را به‌صورت استاتیک تزریق کنید.
+برای اینکه CSS داخل image قرار گیرد، این خط را نزدیک انتهای Dockerfile اضافه کنید:
 
-برای فعال‌سازی کامل چت و نامه‌ها نیاز به import ماژول‌ها، ثبت قالب‌ها و اضافه کردن route در کد متئور است.
+```dockerfile
+COPY client/components/main/modern-theme.css /build/public/modern-theme.css
+```
 
-## آپدیت سرور
+سپس فایل در آدرس `/modern-theme.css` قابل دسترس خواهد بود.
+
+## یکپارچه‌سازی چت و نامه‌ها
+
+قالب‌ها آماده‌اند. برای فعال‌سازی کامل نیاز به:
+1. import ماژول‌ها در server و client
+2. ثبت قالب Blaze
+3. اضافه کردن route و لینک منو
+
+این کار نیازمند تغییرات بیشتر در کد متئور است.
+
+## آپدیت
 
 ```bash
 cd ~/wekan-custom
 git pull origin main
 docker compose up -d --build
 ```
-
-برای تم، از روش Stylus استفاده کنید تا فوراً نتیجه را ببینید.

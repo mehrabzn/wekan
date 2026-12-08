@@ -1,0 +1,8 @@
+# Custom addition for mehrabzn/wekan
+# Add this near the end of the official Dockerfile (before the final CMD/ENTRYPOINT if any):
+
+# Copy custom theme into the image
+COPY client/components/main/modern-theme.css /build/public/modern-theme.css
+
+# Note: To auto-load it, you still need a small client-side script or use Stylus.
+# The file will be available at /modern-theme.css once the app is running.
