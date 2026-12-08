@@ -1,45 +1,36 @@
 # WeKan Customizations (mehrabzn fork)
 
-## Modern Dark Theme (Updated)
+## 1. اعمال فوری تم جدید (بدون بیلد مجدد)
 
-File: `client/components/main/modern-theme.css`
+بهترین راه برای دیدن ظاهر جدید همین حالا:
 
-Refined professional dark theme inspired by modern Kanban designs (Dribbble, Linear-style).
+1. افزونه **Stylus** یا **Stylebot** را روی مرورگر نصب کنید.
+2. محتوای CSS را از این آدرس کپی کنید:
+   https://raw.githubusercontent.com/mehrabzn/wekan/main/client/components/main/modern-theme.css
+3. برای دامنه WeKan خود ذخیره کنید.
 
-**To activate on your server:**
+ظاهر فوراً اعمال می‌شود.
 
-1. Pull the latest changes:
-   ```bash
-   cd ~/wekan-custom
-   git pull origin main
-   ```
+## 2. فایل‌های اضافه‌شده
 
-2. Ensure the CSS is imported. Create or edit `client/config/custom-theme.js`:
-   ```javascript
-   import '../components/main/modern-theme.css';
-   ```
+- `client/components/main/modern-theme.css` — تم تیره حرفه‌ای
+- `imports/features/chat/messages.js` — مدل و متدهای چت
+- `imports/features/chat/chat.html` — قالب UI چت
+- `imports/features/letters/letters.js` — مدل نامه‌ها
+- `imports/features/letters/letters.html` — قالب UI نامه‌ها
 
-3. Rebuild and restart:
-   ```bash
-   docker compose up -d --build
-   ```
+## 3. نکته مهم درباره Docker
 
-**Alternative (no rebuild):** Use browser extension Stylus / Stylebot and paste the CSS content.
+Dockerfile رسمی WeKan یک ZIP پیش‌ساخته دانلود می‌کند. فایل‌های سفارشی به‌طور خودکار وارد image نمی‌شوند مگر اینکه فرآیند بیلد Meteor را تغییر دهید یا CSS را به‌صورت استاتیک تزریق کنید.
 
-## Modules
+برای فعال‌سازی کامل چت و نامه‌ها نیاز به import ماژول‌ها، ثبت قالب‌ها و اضافه کردن route در کد متئور است.
 
-- `imports/features/chat/` — Organizational real-time chat
-- `imports/features/letters/` — Administrative correspondence
-
-These are modular and ready for further integration (Blaze templates + routes).
-
-## Server Update Workflow
+## آپدیت سرور
 
 ```bash
 cd ~/wekan-custom
-git pull
-# Edit docker-compose.yml if needed (ROOT_URL, etc.)
+git pull origin main
 docker compose up -d --build
 ```
 
-Always backup volumes before major updates.
+برای تم، از روش Stylus استفاده کنید تا فوراً نتیجه را ببینید.

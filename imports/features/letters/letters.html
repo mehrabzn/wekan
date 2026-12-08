@@ -1,0 +1,20 @@
+<template name="administrativeLetters">
+  <div class="letters-container">
+    <div class="letters-header">
+      <h2>مکاتبات اداری</h2>
+      <button class="btn-new-letter">+نامه جدید</button>
+    </div>
+    <div class="letters-list">
+      {{#each letters}}
+        <div class="letter-item" data-id="{{_id}}">
+          <div class="letter-subject">{{subject}}</div>
+          <div class="letter-meta">
+            <span class="status status-{{status}}">{{status}}</span>
+            <span class="priority priority-{{priority}}">{{priority}}</span>
+            <span class="date">{{formatDate updatedAt}}</span>
+          </div>
+        </div>
+      {{/each}}
+    </div>
+  </div>
+</template>

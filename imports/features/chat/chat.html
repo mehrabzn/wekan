@@ -1,0 +1,28 @@
+<template name="organizationalChat">
+  <div class="org-chat-container">
+    <div class="conversations-sidebar">
+      <h3>چت سازمانی</h3>
+      {{#each conversations}}
+        <div class="conversation-item" data-id="{{_id}}">
+          {{title}}
+        </div>
+      {{/each}}
+      <button class="btn-new-chat">+مکالمه جدید</button>
+    </div>
+    <div class="chat-main">
+      <div class="messages-list">
+        {{#each messages}}
+          <div class="message {{#if isMine}}mine{{/if}}">
+            <div class="message-text">{{text}}</div>
+            <div class="message-time">{{formatDate createdAt}}</div>
+          </div>
+        {{/each}}
+      </div>
+      <form class="message-form">
+        <input type="text" name="text" placeholder="پیام خود را بنویسید..." autocomplete="off">
+        <input type="file" class="file-attach" multiple>
+        <button type="submit">ارسال</button>
+      </form>
+    </div>
+  </div>
+</template>
