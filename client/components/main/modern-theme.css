@@ -1,0 +1,71 @@
+/* modern-theme.css - بازطراحی WeKan بدون تغییر ساختار اصلی */
+:root {
+  --wekan-accent: #00A3A1;
+  --wekan-accent-dark: #007A78;
+  --wekan-bg: #1A1A2E;
+  --wekan-surface: #252540;
+  --wekan-card-bg: #2D2D4A;
+  --wekan-text: #E8E8F0;
+  --wekan-text-muted: #A0A0B0;
+  --wekan-list-width: 260px;
+  --wekan-radius: 10px;
+  --wekan-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  --wekan-transition: all 0.15s ease;
+}
+
+body.dark-theme {
+  background: var(--wekan-bg);
+  color: var(--wekan-text);
+}
+
+.list {
+  width: var(--wekan-list-width) !important;
+  min-width: 220px;
+  background: var(--wekan-surface);
+  border-radius: var(--wekan-radius);
+  box-shadow: var(--wekan-shadow);
+  margin: 0 8px;
+}
+
+.list-header {
+  background: transparent;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+  padding: 12px 14px;
+}
+
+.minicard {
+  background: var(--wekan-card-bg);
+  border-radius: 8px;
+  margin: 6px 8px;
+  padding: 10px 12px;
+  border: none;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+  transition: var(--wekan-transition);
+}
+
+.minicard:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+}
+
+.board-header {
+  background: var(--wekan-surface);
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+
+.btn-primary, .primary {
+  background: var(--wekan-accent) !important;
+  border-color: var(--wekan-accent-dark) !important;
+  border-radius: 6px;
+}
+
+.sidebar, .board-sidebar {
+  background: var(--wekan-surface);
+}
+
+@media (max-width: 768px) {
+  .list {
+    width: 85vw !important;
+    min-width: 280px;
+  }
+}
