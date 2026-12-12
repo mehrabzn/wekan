@@ -65,12 +65,12 @@ action showed the real result. Screenshots are under the run artifacts.
 
 ## Board card
 
-The first seed on the image that was already built logged
+The first seed on the image built before this fix logged
 `demo board failed User ID is required in cards insertAsync`. The board and
-the list were created; the card was not. The seed now passes `userId` on the
-card insert. The board screenshot shows `کابل‌کشی ایستگاه شمال` after that
-card was written into the running database with the same fields. An image
-built from this source creates the card during seed.
+the list were created; the card was not. The seed now passes `userId`.
+The board screenshot shows `کابل‌کشی ایستگاه شمال`. Recreating the app from
+the image built after that change, with demo seed on, stored that same card
+title and did not log the failure.
 
 ## Bridge networking
 
