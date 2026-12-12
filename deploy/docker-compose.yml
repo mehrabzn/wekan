@@ -1,5 +1,9 @@
 # On-prem stack. Do not put real passwords or the signing key in this file.
 # Copy deploy/env.example to a file outside git and pass it with --env-file.
+# The three services share the default Compose bridge. nginx reaches the app
+# as http://wekan:3000 and the app reaches MongoDB as mongodb://mongodb:27017.
+
+name: enterprise
 
 services:
   mongodb:
@@ -32,11 +36,20 @@ services:
       ENTERPRISE_FILES_PATH: /data/enterprise-files
       ENTERPRISE_TLS_DIR: /data/tls
       ENTERPRISE_KEK_FILE: /run/secrets/enterprise_kek
+      ENTERPRISE_SEED_DEMO: ${ENTERPRISE_SEED_DEMO:-0}
+      ENTERPRISE_DEMO_USER: ${ENTERPRISE_DEMO_USER:-admin}
+      ENTERPRISE_DEMO_PASSWORD: ${ENTERPRISE_DEMO_PASSWORD:-}
     volumes:
       - enterprise-data:/data
       - ${ENTERPRISE_KEK_FILE:-/dev/null}:/run/secrets/enterprise_kek:ro
     expose:
       - "3000"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3000/enterprise-api/health"]
+      interval: 20s
+      timeout: 5s
+      retries: 40
+      start_period: 30s
 
   proxy:
     image: nginx:1.27-alpine

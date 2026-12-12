@@ -37,6 +37,8 @@ async function world(extra = {}) {
     now: extra.now || (() => new Date('2026-12-09T08:00:00Z')),
     fontPath: FONT,
     PDFDocument: extra.PDFDocument,
+    scan: extra.scan || null,
+    convertOffice: extra.convertOffice || null,
     directory: {
       async create(user) {
         const _id = `user-${user.username}`;
@@ -371,4 +373,97 @@ test('security helpers reject weak passwords, private webhooks and abusive rates
   const pdf = buildSimplePdf(['page one'], { title: 'Report' });
   assert.equal(pdf.slice(0, 5).toString(), '%PDF-');
   assert.match(pdf.toString('binary'), /1\/1/);
+});
+
+test('Persian Gantt export uses Jalali dates, localized headers, and draws the chart', async () => {
+  const { service, adminAuth } = await world();
+  const { readXlsxRows } = require('../imports/enterprise/lib/tabular');
+  const { pdfStreams } = require('../imports/enterprise/lib/pdf');
+  const { ganttSvg } = require('../imports/enterprise/lib/ganttChart');
+  const seeded = await service.seedDemo(adminAuth);
+  assert.equal(seeded.seeded, true);
+  const locale = { lang: 'fa', calendar: 'jalali' };
+  const xlsx = await service.exportSchedule(adminAuth, { projectId: seeded.projectId, format: 'xlsx', ...locale });
+  const rows = readXlsxRows(xlsx.buffer);
+  const flat = rows.flat().join('\n');
+  assert.match(flat, /وظیفه/);
+  assert.match(flat, /بحرانی/);
+  assert.match(flat, /بله/);
+  assert.match(flat, /خیر/);
+  assert.match(flat, /پروژه: شبکه فیبر نوری/);
+  assert.match(flat, /1405-\d{2}-\d{2}/);
+  assert.doesNotMatch(flat, /Task/);
+  assert.doesNotMatch(flat, /\byes\b/);
+  assert.doesNotMatch(flat, /T\d{2}:\d{2}/);
+  assert.doesNotMatch(flat, /Z/);
+
+  const english = await service.exportSchedule(adminAuth, {
+    projectId: seeded.projectId, format: 'xlsx', lang: 'en', calendar: 'gregorian',
+  });
+  const englishRows = readXlsxRows(english.buffer).flat().join('\n');
+  assert.match(englishRows, /Task/);
+  assert.match(englishRows, /\byes\n|\byes\b/);
+  assert.match(englishRows, /2026-03-21/);
+  assert.doesNotMatch(englishRows, /بله/);
+  assert.doesNotMatch(englishRows, /1405-/);
+
+  const pdf = await service.exportSchedule(adminAuth, { projectId: seeded.projectId, format: 'pdf', ...locale });
+  assert.equal(pdf.buffer.slice(0, 5).toString(), '%PDF-');
+  const drawn = pdfStreams(pdf.buffer);
+  assert.match(drawn, /0\.7529411764705882 0\.2235294117647059 0\.16862745098039217 scn[\s\S]* re[\s\S]*\nf/);
+  assert.match(drawn, / c\n/);
+  const schedule = await service.scheduleProject(adminAuth, seeded.projectId);
+  const { buildGanttChart } = require('../imports/enterprise/lib/ganttChart');
+  const chart = buildGanttChart(schedule.schedule.tasks, [], '2026-03-21T00:00:00.000Z', value => value.toISOString().slice(0, 10));
+  const svg = ganttSvg(chart);
+  assert.match(svg, /fill="#c0392b"/);
+  assert.match(svg, /<polygon /);
+  assert.match(svg, /<rect /);
+  assert.doesNotMatch(svg, /<table/);
+
+  const report = await service.exportReport(adminAuth, { kind: 'project-status', format: 'xlsx', ...locale });
+  const reportRows = readXlsxRows(report.buffer).flat().join('\n');
+  assert.match(reportRows, /وضعیت پروژه‌ها/);
+  assert.match(reportRows, /فعال/);
+  assert.match(reportRows, /شبکه فیبر نوری/);
+  assert.doesNotMatch(reportRows, /T\d{2}:\d{2}/);
+});
+
+test('office preview keeps extracted text when layout conversion is absent, and a PDF when it is present', async () => {
+  const { previewOffice } = require('../imports/enterprise/lib/preview');
+  const { toDocx } = require('../imports/enterprise/lib/tabular');
+  const docx = toDocx({
+    title: 'شرح',
+    columns: [{ key: 'text', label: 'متن' }],
+    rows: [{ text: 'نصب تجهیزات در ایستگاه مرکزی' }],
+  });
+  const textOnly = previewOffice('شرح.docx', docx);
+  assert.equal(textOnly.kind, 'text');
+  assert.match(textOnly.text, /نصب تجهیزات/);
+  const layout = previewOffice('شرح.docx', docx, {
+    convert: () => Buffer.from('%PDF-1.4\n' + 'x'.repeat(600)),
+  });
+  assert.equal(layout.kind, 'pdf');
+  assert.match(layout.text, /نصب تجهیزات/);
+  assert.equal(layout.fallback, 'text');
+});
+
+test('a positive malware scan is refused and a clean scan is stored', async () => {
+  const { verdictFromStatus } = require('../imports/enterprise/lib/malwareScan');
+  assert.equal(verdictFromStatus(1, '/usr/bin/clamscan').clean, false);
+  assert.equal(verdictFromStatus(0, '/usr/bin/clamscan').clean, true);
+  assert.equal(verdictFromStatus(2, '/usr/bin/clamscan'), null);
+  const infected = await world({
+    scan: async () => ({ scanned: true, clean: false, engine: 'test' }),
+  });
+  await assert.rejects(
+    () => infected.service.saveFile(infected.adminAuth, { name: 'eicar.txt', mime: 'text/plain', buffer: Buffer.from('EICAR') }),
+    error => error.code === 'bad-file' && /rejected/.test(error.message),
+  );
+  const clean = await world({
+    scan: async () => ({ scanned: true, clean: true, engine: 'test' }),
+  });
+  const saved = await clean.service.saveFile(clean.adminAuth, { name: 'note.txt', mime: 'text/plain', buffer: Buffer.from('hello') });
+  assert.equal(saved.scan.clean, true);
+  assert.equal(saved.scan.scanned, true);
 });

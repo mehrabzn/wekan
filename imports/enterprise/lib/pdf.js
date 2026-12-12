@@ -1,6 +1,7 @@
 'use strict';
 
 const fs = require('fs');
+const { drawGantt } = require('./ganttChart');
 
 function pdfEscape(value) {
   return String(value == null ? '' : value)
@@ -110,11 +111,27 @@ async function buildPdf(table, options = {}) {
         doc.on('end', () => resolve(Buffer.concat(chunks)));
         doc.on('error', reject);
       });
+      const rtl = !!table.rtl;
+      const align = rtl ? 'right' : 'left';
       doc.font(options.fontPath);
-      doc.fontSize(16).text(table.title || 'Export');
-      doc.moveDown(0.5);
+      doc.fontSize(16).text(table.title || 'Export', { align, width: 500 });
+      doc.moveDown(0.4);
       doc.fontSize(10);
-      for (const line of lines) doc.text(String(line), { width: 500 });
+      for (const line of table.preamble || []) doc.text(String(line), { align, width: 500 });
+      if (table.chart) {
+        doc.moveDown(0.4);
+        const next = drawGantt(doc, table.chart, doc.y);
+        doc.x = doc.page.margins.left;
+        doc.y = next;
+        doc.font(options.fontPath);
+      }
+      const columns = table.columns || [];
+      if (columns.length) {
+        doc.fontSize(10).text(columns.map(column => column.label || column.key).join('  |  '), { align, width: 500 });
+      }
+      for (const row of table.rows || []) {
+        doc.text(columns.map(column => (row[column.key] == null ? '' : row[column.key])).join('  |  '), { align, width: 500 });
+      }
       const range = doc.bufferedPageRange();
       for (let i = range.start; i < range.start + range.count; i += 1) {
         doc.switchToPage(i);
@@ -131,23 +148,28 @@ async function buildPdf(table, options = {}) {
   return buildSimplePdf(lines, { title: table.title || 'Export' });
 }
 
-function unicodePointsInPdf(buffer) {
+function pdfStreams(buffer) {
   const zlib = require('zlib');
   const source = buffer.toString('latin1');
-  const points = new Set();
+  const streams = [];
   let from = 0;
-  for (let guard = 0; guard < 40; guard += 1) {
+  for (let guard = 0; guard < 80; guard += 1) {
     const start = source.indexOf('stream\n', from);
     if (start < 0) break;
     const end = source.indexOf('endstream', start);
     if (end < 0) break;
     const raw = Buffer.from(source.slice(start + 7, end), 'latin1');
-    let text = '';
-    try { text = zlib.inflateSync(raw).toString('utf8'); } catch (error) { text = ''; }
-    for (const token of text.match(/<([0-9A-Fa-f]{4})>/g) || []) points.add(token.slice(1, 5).toLowerCase());
+    try { streams.push(zlib.inflateSync(raw).toString('latin1')); } catch (error) { streams.push(''); }
     from = end + 9;
   }
+  return streams.join('\n');
+}
+
+function unicodePointsInPdf(buffer) {
+  const points = new Set();
+  const text = pdfStreams(buffer);
+  for (const token of text.match(/<([0-9A-Fa-f]{4})>/g) || []) points.add(token.slice(1, 5).toLowerCase());
   return points;
 }
 
-module.exports = { buildSimplePdf, buildPdf, tableLines, unicodePointsInPdf };
+module.exports = { buildSimplePdf, buildPdf, tableLines, unicodePointsInPdf, pdfStreams };

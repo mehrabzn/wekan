@@ -611,7 +611,12 @@ Template.enterpriseGantt.events({
   async 'click .js-gantt-export'(event) {
     const project = shellState.get('project');
     const format = event.currentTarget.dataset.format;
-    const file = await run('gantt.export', { projectId: project._id, format });
+    const file = await run('gantt.export', {
+      projectId: project._id,
+      format,
+      lang: lang(),
+      calendar: shellState.get('calendar'),
+    });
     downloadBase64(file, `${project.code}-gantt.${file.extension}`);
   },
   'mousedown .epm-gantt-bar'(event, template) {
@@ -1000,11 +1005,20 @@ Template.enterpriseDocuments.events({
     shellState.set('previewRows', []);
     if (/\.(docx|xlsx)$/i.test(name)) {
       const preview = await run('files.preview', { fileId: event.currentTarget.dataset.file });
-      if (preview.kind === 'table') {
-        shellState.set('previewRows', (preview.rows || []).map(row => ({ cells: row })));
-        return;
+      if (preview.kind === 'pdf' && preview.pdfBase64) {
+        const binary = atob(preview.pdfBase64);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+        const blob = new Blob([bytes], { type: 'application/pdf' });
+        shellState.set('previewMime', 'application/pdf');
+        shellState.set('previewUrl', URL.createObjectURL(blob));
+        shellState.set('previewNote', enterpriseText(lang(), 'previewFallback'));
       }
-      shellState.set('previewText', preview.text || '');
+      if ((preview.rows || []).length) {
+        shellState.set('previewRows', preview.rows.map(row => ({ cells: row })));
+      }
+      if (preview.text) shellState.set('previewText', preview.text);
+      if (preview.kind !== 'pdf') shellState.set('previewNote', enterpriseText(lang(), 'previewTextOnly'));
       return;
     }
     if (/^image\//.test(mime) || mime === 'application/pdf' || /^text\//.test(mime) || /\.(png|jpe?g|gif|webp|pdf|txt|csv)$/i.test(name)) {
@@ -1070,11 +1084,21 @@ Template.enterpriseReports.helpers(helpers({
 }));
 Template.enterpriseReports.events({
   async 'click .js-run-report'(event, template) {
-    shellState.set('report', await run('reports.run', { kind: template.find('.js-report-kind').value }));
+    const kind = template.find('.js-report-kind').value;
+    shellState.set('report', await run('reports.run', {
+      kind,
+      lang: lang(),
+      calendar: shellState.get('calendar'),
+    }));
   },
   async 'click .js-export-report'(event, template) {
     const kind = template.find('.js-report-kind').value;
-    const file = await run('reports.export', { kind, format: event.currentTarget.dataset.format });
+    const file = await run('reports.export', {
+      kind,
+      format: event.currentTarget.dataset.format,
+      lang: lang(),
+      calendar: shellState.get('calendar'),
+    });
     downloadBase64(file, `${kind}.${file.extension}`);
   },
 });

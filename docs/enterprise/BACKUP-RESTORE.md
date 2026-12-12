@@ -8,10 +8,13 @@ Two mechanisms exist. Use both if you need the whole product back.
 `wekan` database and copies `/data/enterprise-files` and `/data/tls` out of
 the app container.
 
-`deploy/scripts/restore.sh <directory>` runs `mongorestore --drop` for that
-database and copies the files back. Stop writers first if you can. The script
-was not executed in the environment that added it; it is a thin wrapper around
-the MongoDB tools inside the `mongo:7` image.
+`deploy/scripts/restore.sh <directory>` stops the app, runs
+`mongorestore --drop` for that database, copies `/data/enterprise-files` and
+`/data/tls` back while the container is running (the volume is not visible
+to a copy into a stopped container), and starts the app again. The script
+was run against this stack: after the dump, the project rows, a chat message,
+a card, and the stored DOCX were removed, and the restore brought them back.
+The DOCX bytes matched the checksum taken before the wipe.
 
 The signing key is not inside the dump. Store `/etc/enterprise/kek` with the
 backup, in a different place from the git clone.

@@ -31,3 +31,11 @@ by itself.
 
 **Backup restore did not bring boards back.** The in-app backup is only the
 enterprise collections. Use the mongodump script for boards and cards.
+
+**Container DNS works and TCP between containers times out.** Docker's
+nftables rules are in place, and `iptables-legacy -L FORWARD` still shows
+policy `DROP` with no rule for the Compose bridge. Packets are dropped by
+the legacy table. On the host that has that leftover table,
+`sudo iptables-legacy -P FORWARD ACCEPT` lets the bridge through. A normal
+Ubuntu Server install of Docker Engine does not need that command, and it
+is not part of Installation.

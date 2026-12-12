@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { spawn, spawnSync } from 'child_process';
+import { spawn } from 'child_process';
 import dns from 'dns';
 import { Meteor } from 'meteor/meteor';
 import { Accounts } from 'meteor/accounts-base';
@@ -10,6 +10,7 @@ import { WebApp } from 'meteor/webapp';
 import Cards from '/models/cards';
 import Lists from '/models/lists';
 import Boards from '/models/boards';
+import Swimlanes from '/models/swimlanes';
 import { activeUserByToken } from '/server/lib/activeUser';
 import { createEnterpriseService } from '/imports/enterprise/domain/service';
 import { meteorEnterpriseDb, EnterpriseProfiles, EnterpriseSettings } from '/imports/enterprise/collections';
@@ -214,7 +215,8 @@ function tableHtml(table, font) {
   const head = columns.map(column => `<th>${htmlEscape(column.label || column.key)}</th>`).join('');
   const body = (table.rows || []).map(row => `<tr>${columns.map(column => `<td>${htmlEscape(row[column.key])}</td>`).join('')}</tr>`).join('');
   const preamble = (table.preamble || []).map(line => `<p>${htmlEscape(line)}</p>`).join('');
-  return `<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><style>
+  const dir = table.rtl ? 'rtl' : 'ltr';
+  return `<!doctype html><html lang="${htmlEscape(table.lang || 'en')}" dir="${dir}"><meta charset="utf-8"><style>
     @font-face { font-family: Vazirmatn; src: url("file://${font}"); }
     body { font-family: Vazirmatn, Tahoma, sans-serif; font-size: 14px; }
     table { border-collapse: collapse; width: 100%; }
@@ -252,49 +254,96 @@ function printHtml(html) {
 }
 
 function scanBuffer(buffer, name) {
-  const bin = ['/usr/bin/clamdscan', '/usr/bin/clamscan'].find(file => fs.existsSync(file));
-  if (!bin) return { scanned: false, clean: null, engine: null };
-  const file = path.join(os.tmpdir(), `scan-${Date.now()}-${String(name).replace(/[^\w.]+/g, '_')}`);
-  fs.writeFileSync(file, buffer);
-  const result = spawnSync(bin, ['--no-summary', file], { encoding: 'utf8' });
-  fs.rmSync(file, { force: true });
-  if (result.status === 1) return { scanned: true, clean: false, engine: bin };
-  if (result.status === 0) return { scanned: true, clean: true, engine: bin };
-  return { scanned: false, clean: null, engine: bin };
+  return require('/imports/enterprise/lib/malwareScan').scanBuffer(buffer, name);
 }
 
-function writePdfLine(doc, text, size) {
-  const value = String(text ?? '');
-  const rtl = /[\u0600-\u06FF]/.test(value);
-  doc.fontSize(size).text(value, { align: rtl ? 'right' : 'left', width: 500 });
+function convertOffice(buffer, name) {
+  return require('/imports/enterprise/lib/officeConvert').convertOfficeToPdf(buffer, name);
 }
 
 async function enterprisePdf(table) {
   const font = shapingFont();
+  const { ganttHtml } = require('/imports/enterprise/lib/ganttChart');
+  const { buildPdf } = require('/imports/enterprise/lib/pdf');
   if (font) {
-    const printed = await printHtml(tableHtml(table, font));
+    const html = table.chart
+      ? ganttHtml(table, table.chart, { fontFile: font, rtl: table.rtl, lang: table.lang })
+      : tableHtml(table, font);
+    const printed = await printHtml(html);
     if (printed) return printed;
   }
-  const main = await Assets.getBinaryAsync('fonts/unifont/unifont-17.0.05.otf');
-  const fontFile = path.join(os.tmpdir(), 'enterprise-unifont.otf');
-  fs.writeFileSync(fontFile, main);
-  const doc = new PDFDocument({ margin: 48, size: 'A4', font: fontFile });
-  const chunks = [];
-  const done = new Promise((resolve, reject) => {
-    doc.on('data', chunk => chunks.push(chunk));
-    doc.on('end', () => resolve(Buffer.concat(chunks)));
-    doc.on('error', reject);
-  });
-  doc.font(fontFile);
-  writePdfLine(doc, table.title || 'Export', 16);
-  for (const line of table.preamble || []) writePdfLine(doc, line, 11);
-  const columns = table.columns || [];
-  if (columns.length) writePdfLine(doc, columns.map(column => column.label || column.key).join('  |  '), 10);
-  for (const row of table.rows || []) {
-    writePdfLine(doc, columns.map(column => (row[column.key] == null ? '' : row[column.key])).join('  |  '), 10);
+  let fontFile = font;
+  if (!fontFile) {
+    const main = await Assets.getBinaryAsync('fonts/unifont/unifont-17.0.05.otf');
+    fontFile = path.join(os.tmpdir(), 'enterprise-unifont.otf');
+    fs.writeFileSync(fontFile, main);
   }
-  doc.end();
-  return done;
+  return buildPdf(table, { fontPath: fontFile, PDFDocument });
+}
+
+async function ensureDemoBoard(userId, projectId, demoService) {
+  const title = 'برد شبکه فیبر';
+  let board = await Boards.findOneAsync({ title });
+  if (!board) {
+    const handler = Meteor.server && Meteor.server.method_handlers && Meteor.server.method_handlers.createBoardWithInitialSwimlanes;
+    if (!handler) return null;
+    const boardId = await handler.apply({ userId }, [{
+      title,
+      slug: 'fiber-board',
+      permission: 'private',
+      swimlanes: [{ title: 'پیش‌فرض', sort: 0 }],
+    }]);
+    const swimlane = await Swimlanes.findOneAsync({ boardId });
+    const listId = await Lists.insertAsync({
+      title: 'در حال انجام',
+      boardId,
+      swimlaneId: swimlane ? swimlane._id : null,
+      sort: 0,
+    });
+    await Cards.insertAsync({
+      title: 'کابل‌کشی ایستگاه شمال',
+      description: 'شروع از حوضچه ۱',
+      userId,
+      boardId,
+      listId,
+      swimlaneId: swimlane ? swimlane._id : null,
+      sort: 0,
+      type: 'card',
+    });
+    board = await Boards.findOneAsync(boardId);
+  }
+  if (!board) return null;
+  const auth = await demoService.authFor({ _id: userId, isAdmin: true });
+  await demoService.linkBoard(auth, { projectId, boardId: board._id });
+  return board._id;
+}
+
+async function ensureDemo(demoService) {
+  if (process.env.ENTERPRISE_SEED_DEMO !== '1') return;
+  const username = process.env.ENTERPRISE_DEMO_USER || 'admin';
+  const password = process.env.ENTERPRISE_DEMO_PASSWORD || 'Demo-Admin-1405!';
+  let user = await Accounts.findUserByUsername(username);
+  if (!user) {
+    const _id = await Accounts.createUserAsync({
+      username,
+      email: 'admin@localhost',
+      password,
+    });
+    await Meteor.users.updateAsync(_id, { $set: { isAdmin: true } });
+    user = await Meteor.users.findOneAsync(_id);
+    console.log(`[enterprise] demo account created: ${username}`);
+  } else if (!user.isAdmin) {
+    await Meteor.users.updateAsync(user._id, { $set: { isAdmin: true } });
+  }
+  const auth = await demoService.authFor(user);
+  const seeded = await demoService.seedDemo(auth);
+  if (seeded && seeded.projectId) {
+    try {
+      await ensureDemoBoard(user._id, seeded.projectId, demoService);
+    } catch (error) {
+      console.error('[enterprise] demo board failed', error && error.message);
+    }
+  }
 }
 
 export async function startEnterprise() {
@@ -305,6 +354,7 @@ export async function startEnterprise() {
     kek: readKek(),
     files: diskFiles(),
     scan: scanBuffer,
+    convertOffice,
     directory: await directory(),
     boards: {
       async copy(boardId, userId) {
@@ -374,6 +424,11 @@ export async function startEnterprise() {
     now: () => new Date(),
   });
   await service.seed();
+  try {
+    await ensureDemo(service);
+  } catch (error) {
+    console.error('[enterprise] demo seed failed', error && error.message);
+  }
   attachEnterpriseWebSocket(WebApp.httpServer, {
     service: () => service,
     authenticate: token => activeUserByToken(token, 'enterprise-ws'),

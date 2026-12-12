@@ -13,9 +13,12 @@ const { LOM_TEMPLATES } = require('../lib/templates');
 const {
   previewImport, totals, diffVersions, coerceItem, validateItem, STANDARD_FIELDS, fieldCatalog,
 } = require('../lib/lom');
-const { parseCsv, exportTable, readXlsxRows } = require('../lib/tabular');
+const { parseCsv, exportTable, readXlsxRows, toDocx } = require('../lib/tabular');
 const { buildPdf } = require('../lib/pdf');
 const { previewOffice } = require('../lib/preview');
+const { formatExportDate, looksLikeInstant } = require('../lib/dates');
+const { text, resolveLocale } = require('../lib/labels');
+const { buildGanttChart } = require('../lib/ganttChart');
 const { summarize } = require('../lib/dashboard');
 const { ipDecision, assertSafeWebhookUrl, isPrivateAddress } = require('../lib/netPolicy');
 const { inspectCertificate, publicKeyMatches, publicTlsView } = require('../lib/tlsCert');
@@ -101,6 +104,8 @@ function createEnterpriseService(options = {}) {
     fontPath: options.fontPath || null,
     PDFDocument: options.PDFDocument || null,
     renderPdf: options.renderPdf || null,
+    scan: options.scan || null,
+    convertOffice: options.convertOffice || null,
   };
 
   async function audit(actorId, action, entity, entityId, meta) {
@@ -743,20 +748,50 @@ function createEnterpriseService(options = {}) {
       const project = await projectOf(input.projectId);
       gate(auth, 'gantt.export', { projectId: project._id });
       const current = await api.scheduleProject(auth, project._id);
+      const locale = resolveLocale(input, await settings());
+      const lang = locale.lang;
+      const startLabel = await formatExportDate(project.startAt, locale);
+      const rows = [];
+      for (const task of current.schedule.tasks) {
+        rows.push({
+          name: task.name,
+          startAt: await formatExportDate(task.startAt, locale),
+          finishAt: await formatExportDate(task.finishAt, locale),
+          duration: task.milestone || task.duration === 0 ? text(lang, 'milestone') : String(task.duration),
+          critical: text(lang, task.critical ? 'yes' : 'no'),
+          totalFloat: task.totalFloat,
+        });
+      }
       const table = {
-        title: `${project.code} Gantt`,
-        preamble: [project.name, project.startAt || ''],
+        title: lang === 'fa' ? `گانت ${project.code}` : `${project.code} Gantt`,
+        lang,
+        rtl: lang === 'fa',
+        preamble: lang === 'fa'
+          ? [`پروژه: ${project.name}`, `کد: ${project.code}`, `تاریخ شروع: ${startLabel}`, 'نمودار گانت؛ میله قرمز مسیر بحرانی است.']
+          : [project.name, `Code ${project.code}`, `Start ${startLabel}`],
         columns: [
-          { key: 'name', label: 'Task' },
-          { key: 'startAt', label: 'Start' },
-          { key: 'finishAt', label: 'Finish' },
-          { key: 'duration', label: 'Duration' },
-          { key: 'critical', label: 'Critical' },
-          { key: 'totalFloat', label: 'Float' },
+          { key: 'name', label: text(lang, 'task') },
+          { key: 'startAt', label: text(lang, 'start') },
+          { key: 'finishAt', label: text(lang, 'finish') },
+          { key: 'duration', label: text(lang, 'duration') },
+          { key: 'critical', label: text(lang, 'critical') },
+          { key: 'totalFloat', label: text(lang, 'float') },
         ],
-        rows: current.schedule.tasks.map(task => ({ ...task, critical: task.critical ? 'yes' : 'no' })),
+        rows,
       };
       if (String(input.format || 'xlsx') === 'pdf') {
+        const links = await db.find('taskDeps', { projectId: project._id });
+        table.chart = buildGanttChart(current.schedule.tasks, links, project.startAt, value => {
+          const parts = value instanceof Date ? value.toISOString() : String(value);
+          return parts;
+        });
+        if (table.chart) {
+          const formattedTicks = [];
+          for (const tick of table.chart.ticks) {
+            formattedTicks.push({ ...tick, label: await formatExportDate(tick.label, locale) });
+          }
+          table.chart.ticks = formattedTicks;
+        }
         const buffer = deps.renderPdf ? await deps.renderPdf(table) : await buildPdf(table, { fontPath: deps.fontPath, PDFDocument: deps.PDFDocument });
         return { format: 'pdf', mime: 'application/pdf', extension: 'pdf', buffer };
       }
@@ -1332,7 +1367,9 @@ function createEnterpriseService(options = {}) {
       const buffer = Buffer.isBuffer(input.buffer) ? input.buffer : Buffer.from(input.buffer || '', 'base64');
       if (buffer.length > current.uploadMaxMb * 1024 * 1024) fail('bad-file', 'File is too large');
       const scan = deps.scan ? await deps.scan(buffer, name) : { scanned: false, clean: null, engine: null };
-      if (scan && scan.clean === false) fail('bad-file', 'The malware scanner rejected this file');
+      if (scan && scan.clean === false) {
+        fail('bad-file', 'The malware scanner rejected this file. فایل توسط ضدویروس رد شد.');
+      }
       const saved = await deps.files.save({ name, mime: input.mime || 'application/octet-stream', buffer, scan });
       await audit(auth.userId, 'files.save', 'file', saved.fileId, { name, size: saved.size, scanned: !!(scan && scan.scanned) });
       return { fileId: saved.fileId, name, mime: saved.mime, size: saved.size, scan: scan || { scanned: false } };
@@ -1355,7 +1392,7 @@ function createEnterpriseService(options = {}) {
     },
     async previewFile(auth, fileId) {
       const file = await api.readFile(auth, fileId);
-      const preview = previewOffice(file.name, file.buffer);
+      const preview = previewOffice(file.name, file.buffer, { convert: deps.convertOffice });
       if (!preview) fail('bad-file', 'This file has no spreadsheet or document preview');
       return preview;
     },
@@ -1407,22 +1444,42 @@ function createEnterpriseService(options = {}) {
       const notifications = await db.find('notifications', { userId: auth.userId });
       return summarize({ projects, tasks, letters: visibleLetters, messages, notifications, userId: auth.userId, now: deps.now() });
     },
-    async report(auth, kind) {
+    async report(auth, kind, input) {
       gate(auth, 'reports.read');
+      const locale = resolveLocale(input, await settings());
+      const lang = locale.lang;
       const projects = await api.visibleProjects(auth);
       const tasks = await db.find('tasks', {});
-      if (kind === 'project-status' || kind === 'project-progress') {
+      const cell = async (key, value) => {
+        if (key === 'status' && value) return text(lang, `status-${value}`);
+        if (looksLikeInstant(value) || value instanceof Date) return formatExportDate(value, locale);
+        return value == null ? '' : value;
+      };
+      const present = async (columns, rows) => {
+        const out = [];
+        for (const row of rows) {
+          const next = {};
+          for (const column of columns) next[column.key] = await cell(column.key, row[column.key]);
+          out.push(next);
+        }
         return {
-          columns: [{ key: 'code', label: 'Code' }, { key: 'name', label: 'Name' }, { key: 'status', label: 'Status' }, { key: 'progress', label: 'Progress' }, { key: 'budget', label: 'Budget' }],
-          rows: projects.map(project => ({ code: project.code, name: project.name, status: project.status, progress: project.progress, budget: project.budget })),
+          lang,
+          rtl: lang === 'fa',
+          columns: columns.map(column => ({ ...column, label: text(lang, column.labelKey) })),
+          rows: out,
         };
+      };
+      if (kind === 'project-status' || kind === 'project-progress') {
+        return present([
+          { key: 'code', labelKey: 'code' }, { key: 'name', labelKey: 'name' }, { key: 'status', labelKey: 'status' },
+          { key: 'progress', labelKey: 'progress' }, { key: 'budget', labelKey: 'budget' },
+        ], projects.map(project => ({ code: project.code, name: project.name, status: project.status, progress: project.progress, budget: project.budget })));
       }
       if (kind === 'overdue-tasks') {
         const now = iso(deps.now());
-        return {
-          columns: [{ key: 'title', label: 'Task' }, { key: 'dueAt', label: 'Due' }, { key: 'status', label: 'Status' }],
-          rows: tasks.filter(task => task.dueAt && task.dueAt < now && task.status !== 'done').map(task => ({ title: task.title, dueAt: task.dueAt, status: task.status })),
-        };
+        return present([
+          { key: 'title', labelKey: 'task' }, { key: 'dueAt', labelKey: 'due' }, { key: 'status', labelKey: 'status' },
+        ], tasks.filter(task => task.dueAt && task.dueAt < now && task.status !== 'done').map(task => ({ title: task.title, dueAt: task.dueAt, status: task.status })));
       }
       if (kind === 'time-spent' || kind === 'user-performance') {
         const byUser = new Map();
@@ -1435,41 +1492,43 @@ function createEnterpriseService(options = {}) {
             byUser.set(userId, row);
           }
         }
-        return {
-          columns: [{ key: 'userId', label: 'User' }, { key: 'tasks', label: 'Tasks' }, { key: 'done', label: 'Done' }, { key: 'minutes', label: 'Minutes' }],
-          rows: [...byUser.values()],
-        };
+        return present([
+          { key: 'userId', labelKey: 'user' }, { key: 'tasks', labelKey: 'tasks' }, { key: 'done', labelKey: 'done' }, { key: 'minutes', labelKey: 'minutes' },
+        ], [...byUser.values()]);
       }
       if (kind === 'lom-cost' || kind === 'procurement') {
         const items = (await db.find('lomItems', {})).filter(item => !item.deletedAt);
-        return {
-          columns: [{ key: 'equipmentName', label: 'Equipment' }, { key: 'quantity', label: 'Quantity' }, { key: 'totalPrice', label: 'Total' }, { key: 'procurementStatus', label: 'Procurement' }],
-          rows: items.map(item => ({ equipmentName: item.equipmentName, quantity: item.quantity, totalPrice: item.totalPrice, procurementStatus: item.procurementStatus || '' })),
-        };
+        return present([
+          { key: 'equipmentName', labelKey: 'equipment' }, { key: 'quantity', labelKey: 'quantity' },
+          { key: 'totalPrice', labelKey: 'total' }, { key: 'procurementStatus', labelKey: 'procurement' },
+        ], items.map(item => ({ equipmentName: item.equipmentName, quantity: item.quantity, totalPrice: item.totalPrice, procurementStatus: item.procurementStatus || '' })));
       }
       if (kind === 'letters' || kind === 'letter-flow') {
         gate(auth, 'letters.read');
         const letters = await db.find('letters', {});
-        return {
-          columns: [{ key: 'number', label: 'Number' }, { key: 'subject', label: 'Subject' }, { key: 'status', label: 'Status' }],
-          rows: letters.map(letter => ({ number: letter.number, subject: letter.subject, status: letter.status })),
-        };
+        return present([
+          { key: 'number', labelKey: 'number' }, { key: 'subject', labelKey: 'subject' }, { key: 'status', labelKey: 'status' },
+        ], letters.map(letter => ({ number: letter.number, subject: letter.subject, status: letter.status })));
       }
       if (kind === 'activity' || kind === 'security') {
         gate(auth, 'audit.read');
         const rows = await db.find('audit', {});
         const filtered = kind === 'security' ? rows.filter(row => /security|users\.|rbac|files/.test(row.action)) : rows;
-        return {
-          columns: [{ key: 'at', label: 'When' }, { key: 'actorId', label: 'Actor' }, { key: 'action', label: 'Action' }, { key: 'entity', label: 'Entity' }],
-          rows: filtered,
-        };
+        return present([
+          { key: 'at', labelKey: 'when' }, { key: 'actorId', labelKey: 'actor' }, { key: 'action', labelKey: 'action' }, { key: 'entity', labelKey: 'entity' },
+        ], filtered);
       }
       fail('bad-request', 'Unknown report');
     },
     async exportReport(auth, input) {
       gate(auth, 'reports.export');
-      const table = await api.report(auth, input.kind);
-      table.title = input.kind;
+      const locale = resolveLocale(input, await settings());
+      const table = await api.report(auth, input.kind, input);
+      const stamped = await formatExportDate(deps.now(), locale);
+      table.title = text(locale.lang, `report-${input.kind}`);
+      table.preamble = locale.lang === 'fa'
+        ? [table.title, 'گزارش سامانه سازمانی', `تاریخ گزارش: ${stamped}`]
+        : [table.title, 'Enterprise report', `Report date ${stamped}`];
       if (input.format === 'pdf') {
         const buffer = deps.renderPdf ? await deps.renderPdf(table) : await buildPdf(table, { fontPath: deps.fontPath, PDFDocument: deps.PDFDocument });
         return { format: 'pdf', mime: 'application/pdf', extension: 'pdf', buffer };
@@ -1603,6 +1662,67 @@ function createEnterpriseService(options = {}) {
       const response = await deps.fetch(hook.url, { method: 'POST', body: JSON.stringify(input.payload || {}), headers: { 'content-type': 'application/json' } });
       await audit(auth.userId, 'integrations.webhook', 'webhook', hook._id, { status: response.status });
       return { status: response.status };
+    },
+    async seedDemo(auth) {
+      const existing = await db.find('projects', {});
+      if (existing.length) return { seeded: false, projectId: existing[0]._id };
+      const project = await api.createProject(auth, {
+        name: 'شبکه فیبر نوری',
+        code: 'FIBER-1',
+        status: 'active',
+        budget: 2500000000,
+        startAt: '2026-03-21T00:00:00.000Z',
+      });
+      await api.updateProject(auth, { _id: project._id, progress: 55 });
+      const quiet = await api.createProject(auth, {
+        name: 'طرح پایلوت مخابرات',
+        code: 'PILOT-0',
+        status: 'planning',
+        budget: 0,
+        startAt: '2026-04-01T00:00:00.000Z',
+      });
+      await api.updateProject(auth, { _id: quiet._id, progress: 0 });
+      const cable = await api.upsertTask(auth, {
+        projectId: project._id, title: 'کابل‌کشی', durationDays: 5, startAt: '2026-03-21T00:00:00.000Z', status: 'in_progress',
+      });
+      const install = await api.upsertTask(auth, {
+        projectId: project._id, title: 'نصب تجهیزات', durationDays: 4, startAt: '2026-03-26T00:00:00.000Z', status: 'todo',
+      });
+      const docs = await api.upsertTask(auth, {
+        projectId: project._id, title: 'مستندسازی', durationDays: 2, startAt: '2026-03-21T00:00:00.000Z', status: 'todo',
+      });
+      const handover = await api.upsertTask(auth, {
+        projectId: project._id, title: 'تحویل', milestone: true, durationDays: 0, startAt: '2026-03-30T00:00:00.000Z', status: 'todo',
+      });
+      await api.setDependency(auth, { projectId: project._id, predecessorId: cable._id, successorId: install._id, type: 'FS' });
+      await api.setDependency(auth, { projectId: project._id, predecessorId: install._id, successorId: handover._id, type: 'FS' });
+      void docs;
+      const room = await api.createConversation(auth, { kind: 'group', title: 'اتاق پروژه فیبر', participantIds: [] });
+      await api.sendMessage(auth, { conversationId: room._id, text: 'کابل‌کشی از ایستگاه شمال شروع شد.' });
+      await api.createLetter(auth, {
+        direction: 'incoming',
+        subject: 'دریافت تأیید حفاری',
+        body: 'مجوز حفاری مسیر شمالی ابلاغ شد.',
+        externalSender: 'شهرداری',
+        recipients: [auth.userId],
+      });
+      const list = await api.createLomList(auth, { projectId: project._id, name: 'تجهیزات فیبر' });
+      await api.upsertLomItem(auth, {
+        listId: list._id, itemNumber: '1', equipmentName: 'کابل فیبر ۲۴ کر', quantity: 12, unitPrice: 4500000,
+      });
+      const docx = toDocx({
+        title: 'شرح کار',
+        preamble: ['پروژه شبکه فیبر نوری'],
+        columns: [{ key: 'text', label: 'متن' }],
+        rows: [{ text: 'نصب تجهیزات در ایستگاه مرکزی و آزمایش OTDR.' }],
+      });
+      await api.createDocument(auth, {
+        name: 'شرح-کار.docx',
+        mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        buffer: docx,
+        projectId: project._id,
+      });
+      return { seeded: true, projectId: project._id };
     },
     async checkIp(ip) {
       const current = await settings();
