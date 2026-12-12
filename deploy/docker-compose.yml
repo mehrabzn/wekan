@@ -1,0 +1,55 @@
+# On-prem stack. Do not put real passwords or the signing key in this file.
+# Copy deploy/env.example to a file outside git and pass it with --env-file.
+
+services:
+  mongodb:
+    image: mongo:7
+    restart: unless-stopped
+    command: ["mongod", "--bind_ip_all"]
+    volumes:
+      - enterprise-db:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  wekan:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    environment:
+      MONGO_URL: mongodb://mongodb:27017/wekan
+      ROOT_URL: ${ROOT_URL:-http://localhost}
+      PORT: "3000"
+      MAIL_URL: ${MAIL_URL:-}
+      MAIL_FROM: ${MAIL_FROM:-noreply@localhost}
+      WRITABLE_PATH: /data
+      ENTERPRISE_FILES_PATH: /data/enterprise-files
+      ENTERPRISE_TLS_DIR: /data/tls
+      ENTERPRISE_KEK_FILE: /run/secrets/enterprise_kek
+    volumes:
+      - enterprise-data:/data
+      - ${ENTERPRISE_KEK_FILE:-/dev/null}:/run/secrets/enterprise_kek:ro
+    expose:
+      - "3000"
+
+  proxy:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    depends_on:
+      - wekan
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - enterprise-data:/data:ro
+
+volumes:
+  enterprise-db:
+  enterprise-data:

@@ -255,6 +255,7 @@ Other files:
 
 # Building, releasing and testing
 
+* **[deploy/](../../deploy)** - Docker Compose, the source Dockerfile, nginx and backup scripts for the enterprise layer.
 * **[build.sh](../../build.sh)** / **[build.bat](../../build.bat)** - the menu
   that installs dependencies, builds WeKan and runs the tests. Its Setup menu
   builds either the **release bundle** (what a release publishes, minus the

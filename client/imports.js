@@ -124,3 +124,6 @@ import './components/cards/assigneeEffort';
 // relative Meteor.absoluteUrl) and the isSandstorm template helper. It does
 // nothing outside a grain.
 import '/sandstorm';
+import '/imports/enterprise/client/ui';
+import '/imports/features/chat/messages';
+import '/imports/features/letters/letters';

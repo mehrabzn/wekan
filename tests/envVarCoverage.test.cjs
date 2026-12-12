@@ -72,6 +72,11 @@ const ENV_ONLY = {
   NEXTCLOUD_URL: { platforms: false, reason: "set by Nextcloud's AppAPI when it deploys WeKan as an ExApp" },
   WEKAN_NEXTCLOUD_PROXY_KEY: { platforms: false, reason: "a per-deployment secret Nextcloud's AppAPI hands over" },
   SANDSTORM_MAILDIR: { platforms: false, reason: 'set inside a Sandstorm grain; Sandstorm defines the whole environment' },
+  ENTERPRISE_KEK: { platforms: false, reason: 'secret that seals enterprise signing keys and backups; never stored in the database or the Admin Panel' },
+  ENTERPRISE_KEK_FILE: { platforms: false, reason: 'path of the enterprise sealing key file on this host' },
+  ENTERPRISE_FILES_PATH: { platforms: false, reason: 'host path of the private enterprise file store' },
+  ENTERPRISE_TLS_DIR: { platforms: false, reason: 'host path where installed TLS files are written for the reverse proxy' },
+  MAIL_FROM: { platforms: false, reason: 'From address for enterprise notification mail; MAIL_URL remains the transport setting' },
 };
 
 const LEGACY = new Set([

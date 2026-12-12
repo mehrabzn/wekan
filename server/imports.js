@@ -572,6 +572,9 @@ import '/server/publications/scrum';
 import '/server/methods/syncRuleEmailRecovery';
 
 import '/server/lib/storedHistoryChain';
+import '/imports/enterprise/server/methods';
+import '/imports/features/chat/messages';
+import '/imports/features/letters/letters';
 // Card text linking to an OS handler with a code-execution history (ms-msdt:,
 // search-ms:, telnet: ...) is shown in Admin Panel -> Problems.
 import '/server/lib/handlerLinkCanary';

@@ -1143,6 +1143,22 @@ FlowRouter.route('/translation', {
   action() {},
 });
 
+// Enterprise project, chat, correspondence, LOM and administration shell.
+FlowRouter.route('/enterprise/:section?', {
+  name: 'enterprise',
+  triggersEnter: [
+    (context, redirect, stop) => {
+      if (Meteor.settings?.public?.sandstorm) return undefined;
+      if (!Meteor.userId()) AccountsTemplates.setPrevPath(context.path);
+      return AccountsTemplates.ensureSignedIn(context, redirect, stop);
+    },
+  ],
+  action() {
+    Session.set('currentBoard', null);
+    this.render('defaultLayout', { content: 'enterpriseShell' });
+  },
+});
+
 FlowRouter.route('*', {
   action() {
     this.render('defaultLayout', { content: 'notFound' });

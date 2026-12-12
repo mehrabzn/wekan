@@ -33,6 +33,7 @@ import '/client/components/main/codeHighlight.css';
 import '/client/components/main/fonts.css';
 import '/client/components/main/globalSearch.css';
 import '/client/components/main/header.css';
+import '/client/components/main/modern-theme.css';
 import '/client/components/main/keyboardShortcuts.css';
 import '/client/components/main/layouts.css';
 import '/client/components/main/myCards.css';

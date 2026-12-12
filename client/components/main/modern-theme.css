@@ -1,9 +1,8 @@
-/* WeKan Modern Dark Theme - Refined Professional Design
-   Inspired by modern Kanban UIs (Dribbble, Linear, Notion-style)
-   Safe overrides - does not break core functionality
-*/
+/* Dark theme from client/components/main/modern-theme.css.
+   It applies only while html has the enterprise-theme-dark class, so light mode
+   keeps the stock WeKan appearance. */
 
-:root {
+html.enterprise-theme-dark {
   --wekan-bg: #0f1117;
   --wekan-surface: #161b22;
   --wekan-surface-elevated: #1c2128;
@@ -24,141 +23,53 @@
   --wekan-transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-/* Base */
-body, .board-wrapper {
+html.enterprise-theme-dark body,
+html.enterprise-theme-dark .board-wrapper {
   background: var(--wekan-bg) !important;
   color: var(--wekan-text);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
 
-/* Header & Navigation */
-.board-header, #header, .header {
+html.enterprise-theme-dark .board-header,
+html.enterprise-theme-dark #header,
+html.enterprise-theme-dark .header,
+html.enterprise-theme-dark .sidebar,
+html.enterprise-theme-dark .board-sidebar,
+html.enterprise-theme-dark .js-sidebar {
   background: var(--wekan-surface) !important;
-  border-bottom: 1px solid var(--wekan-border);
-  backdrop-filter: blur(12px);
+  border-color: var(--wekan-border);
 }
 
-/* Lists / Columns */
-.list {
+html.enterprise-theme-dark .list {
   width: var(--wekan-list-width) !important;
   min-width: 260px;
   background: var(--wekan-surface) !important;
   border-radius: var(--wekan-radius) !important;
   border: 1px solid var(--wekan-border);
   box-shadow: var(--wekan-shadow);
-  margin: 0 10px;
-  transition: var(--wekan-transition);
 }
 
-.list:hover {
-  border-color: var(--wekan-border-strong);
-}
-
-.list-header {
-  background: transparent !important;
-  border-bottom: 1px solid var(--wekan-border);
-  padding: 14px 16px;
-  font-weight: 600;
-  color: var(--wekan-text);
-}
-
-.list-header-name {
-  color: var(--wekan-text) !important;
-}
-
-/* Cards / Minicards */
-.minicard {
+html.enterprise-theme-dark .minicard {
   background: var(--wekan-card) !important;
   border-radius: var(--wekan-radius-sm) !important;
-  margin: 8px 10px;
-  padding: 12px 14px;
-  border: 1px solid transparent;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
-  transition: var(--wekan-transition);
   color: var(--wekan-text);
 }
 
-.minicard:hover {
+html.enterprise-theme-dark .minicard:hover {
   background: var(--wekan-card-hover) !important;
-  transform: translateY(-2px);
-  box-shadow: var(--wekan-shadow-hover);
-  border-color: var(--wekan-border-strong);
 }
 
-.minicard-title {
+html.enterprise-theme-dark .minicard-title,
+html.enterprise-theme-dark .list-header-name {
   color: var(--wekan-text) !important;
-  font-weight: 500;
-  line-height: 1.4;
 }
 
-/* Buttons & Accents */
-.btn-primary, .primary, button.primary {
-  background: var(--wekan-accent) !important;
-  border-color: var(--wekan-accent-dark) !important;
-  color: #0f1117 !important;
-  border-radius: 8px !important;
-  font-weight: 600;
-  transition: var(--wekan-transition);
-}
-
-.btn-primary:hover, .primary:hover {
-  background: var(--wekan-accent-hover) !important;
-  transform: translateY(-1px);
-}
-
-/* Sidebar */
-.sidebar, .board-sidebar, .js-sidebar {
-  background: var(--wekan-surface) !important;
-  border-left: 1px solid var(--wekan-border);
-}
-
-/* Inputs & Forms */
-input, textarea, select, .form-control {
+html.enterprise-theme-dark input,
+html.enterprise-theme-dark textarea,
+html.enterprise-theme-dark select,
+html.enterprise-theme-dark .form-control {
   background: var(--wekan-surface-elevated) !important;
   border: 1px solid var(--wekan-border) !important;
   color: var(--wekan-text) !important;
   border-radius: 8px !important;
 }
 
-input:focus, textarea:focus {
-  border-color: var(--wekan-accent) !important;
-  outline: none;
-  box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.15);
-}
-
-/* Scrollbars */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.15);
-  border-radius: 4px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.25);
-}
-
-/* Responsive */
-@media (max-width: 768px) {
-  .list {
-    width: 88vw !important;
-    min-width: 280px;
-    margin: 0 6px;
-  }
-}
-
-/* Subtle improvements for density */
-.list-body {
-  padding: 6px 0;
-}
-
-.minicards {
-  padding-bottom: 8px;
-}

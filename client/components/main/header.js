@@ -54,6 +54,7 @@ function customPageTitle(routeName) {
   if (routeName === 'support') return supportPageTitle();
   if (routeName === 'accessibility') return accessibilityPageTitle();
   if (routeName === 'import') return importPageTitle();
+  if (routeName === 'enterprise') return 'Enterprise';
   return '';
 }
 // Drag-to-scroll on the two top header bars (they are not scroll containers

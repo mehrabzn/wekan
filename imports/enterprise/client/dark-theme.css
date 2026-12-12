@@ -1,0 +1,81 @@
+/* Dark theme from client/components/main/modern-theme.css.
+   It applies only while html has the enterprise-theme-dark class, so light mode
+   keeps the stock WeKan appearance. */
+
+html.enterprise-theme-dark {
+  --wekan-bg: #0f1117;
+  --wekan-surface: #161b22;
+  --wekan-surface-elevated: #1c2128;
+  --wekan-card: #21262d;
+  --wekan-card-hover: #262c36;
+  --wekan-border: rgba(240, 246, 252, 0.1);
+  --wekan-border-strong: rgba(240, 246, 252, 0.15);
+  --wekan-text: #e6edf3;
+  --wekan-text-muted: #8b949e;
+  --wekan-accent: #2dd4bf;
+  --wekan-accent-hover: #5eead4;
+  --wekan-accent-dark: #14b8a6;
+  --wekan-list-width: 280px;
+  --wekan-radius: 12px;
+  --wekan-radius-sm: 8px;
+  --wekan-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  --wekan-shadow-hover: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --wekan-transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+html.enterprise-theme-dark body,
+html.enterprise-theme-dark .board-wrapper {
+  background: var(--wekan-bg) !important;
+  color: var(--wekan-text);
+}
+
+html.enterprise-theme-dark .board-header,
+html.enterprise-theme-dark #header,
+html.enterprise-theme-dark .header,
+html.enterprise-theme-dark .sidebar,
+html.enterprise-theme-dark .board-sidebar,
+html.enterprise-theme-dark .js-sidebar {
+  background: var(--wekan-surface) !important;
+  border-color: var(--wekan-border);
+}
+
+html.enterprise-theme-dark .list {
+  width: var(--wekan-list-width) !important;
+  min-width: 260px;
+  background: var(--wekan-surface) !important;
+  border-radius: var(--wekan-radius) !important;
+  border: 1px solid var(--wekan-border);
+  box-shadow: var(--wekan-shadow);
+}
+
+html.enterprise-theme-dark .minicard {
+  background: var(--wekan-card) !important;
+  border-radius: var(--wekan-radius-sm) !important;
+  color: var(--wekan-text);
+}
+
+html.enterprise-theme-dark .minicard:hover {
+  background: var(--wekan-card-hover) !important;
+}
+
+html.enterprise-theme-dark .minicard-title,
+html.enterprise-theme-dark .list-header-name {
+  color: var(--wekan-text) !important;
+}
+
+html.enterprise-theme-dark input,
+html.enterprise-theme-dark textarea,
+html.enterprise-theme-dark select,
+html.enterprise-theme-dark .form-control {
+  background: var(--wekan-surface-elevated) !important;
+  border: 1px solid var(--wekan-border) !important;
+  color: var(--wekan-text) !important;
+  border-radius: 8px !important;
+}
+
+@media (max-width: 768px) {
+  html.enterprise-theme-dark .list {
+    width: 88vw !important;
+    min-width: 280px;
+  }
+}

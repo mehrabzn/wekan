@@ -1,43 +1,29 @@
-# WeKan Customizations (mehrabzn fork)
+# WeKan customizations
 
-## اعمال فوری تم (توصیه فعلی)
+Source fork: https://github.com/mehrabzn/wekan branch `main`
+Source commit: `e1f5738257fbfcc09916978752d254c849fafe57` (2026-12-08)
 
-1. افزونه **Stylus** را نصب کنید.
-2. CSS را از این آدرس کپی کنید:
-   https://raw.githubusercontent.com/mehrabzn/wekan/main/client/components/main/modern-theme.css
-3. برای دامنه WeKan ذخیره کنید.
+## Theme
 
-این روش فوراً کار می‌کند و نیازی به بیلد مجدد ندارد.
+`client/components/main/modern-theme.css` is the dark theme added on the fork.
+It is not forced on every session. `imports/enterprise/client/dark-theme.css`
+applies those colors when `html` has the class `enterprise-theme-dark`.
+The Enterprise shell has a Light / Dark control that sets the class and
+remembers it in `localStorage` under `epm-theme`.
 
-## فایل‌های موجود
+The upstream `Dockerfile` still packages a prebuilt WeKan release and does not
+compile this repository. Use `deploy/Dockerfile` so the theme and the
+enterprise modules are actually in the image.
 
-- `client/components/main/modern-theme.css`
-- `imports/features/chat/` (مدل + قالب)
-- `imports/features/letters/` (مدل + قالب)
+## Chat and letters
 
-## تزریق CSS داخل image
+`imports/features/chat` and `imports/features/letters` are loaded from the
+client and server entry points. They re-export the live enterprise
+collections. The screens, routes and menu link are:
 
-برای اینکه CSS داخل image قرار گیرد، این خط را نزدیک انتهای Dockerfile اضافه کنید:
+- route `/enterprise` (and `/enterprise/<section>`)
+- header icon (th-large) to `/enterprise`
+- implementation in `imports/enterprise`
 
-```dockerfile
-COPY client/components/main/modern-theme.css /build/public/modern-theme.css
-```
-
-سپس فایل در آدرس `/modern-theme.css` قابل دسترس خواهد بود.
-
-## یکپارچه‌سازی چت و نامه‌ها
-
-قالب‌ها آماده‌اند. برای فعال‌سازی کامل نیاز به:
-1. import ماژول‌ها در server و client
-2. ثبت قالب Blaze
-3. اضافه کردن route و لینک منو
-
-این کار نیازمند تغییرات بیشتر در کد متئور است.
-
-## آپدیت
-
-```bash
-cd ~/wekan-custom
-git pull origin main
-docker compose up -d --build
-```
+The old Blaze templates in those folders are not registered. They were
+placeholders without helpers. The working UI is `enterpriseShell`.

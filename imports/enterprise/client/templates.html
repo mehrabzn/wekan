@@ -1,0 +1,603 @@
+<template name="enterpriseShell">
+  <main class="epm" dir="{{dir}}">
+    <nav class="epm-nav" aria-label="{{t 'product'}}">
+      <div class="epm-brand">{{t 'product'}}</div>
+      {{#each sections}}
+        <button type="button" class="{{sectionClass}}" data-section="{{id}}">{{t id}}</button>
+      {{/each}}
+      <div class="epm-prefs">
+        <label class="epm-field">{{t 'language'}}
+          <select class="js-lang">
+            <option value="fa" selected={{isFa}}>فارسی</option>
+            <option value="en" selected={{isEn}}>English</option>
+          </select>
+        </label>
+        <label class="epm-field">{{t 'theme'}}
+          <select class="js-theme">
+            <option value="light">{{t 'light'}}</option>
+            <option value="dark">{{t 'dark'}}</option>
+          </select>
+        </label>
+        <label class="epm-field">{{t 'calendar'}}
+          <select class="js-calendar">
+            <option value="jalali">{{t 'jalali'}}</option>
+            <option value="gregorian">{{t 'gregorian'}}</option>
+          </select>
+        </label>
+      </div>
+    </nav>
+    <section class="epm-main">
+      {{#if error}}<p class="epm-error" role="alert">{{error}}</p>{{/if}}
+      {{#if is 'dashboard'}}{{> enterpriseDashboard}}{{/if}}
+      {{#if is 'projects'}}{{> enterpriseProjects}}{{/if}}
+      {{#if is 'project'}}{{> enterpriseProject}}{{/if}}
+      {{#if is 'gantt'}}{{> enterpriseGantt}}{{/if}}
+      {{#if is 'lom'}}{{> enterpriseLom}}{{/if}}
+      {{#if is 'chat'}}{{> enterpriseChat}}{{/if}}
+      {{#if is 'letters'}}{{> enterpriseLetters}}{{/if}}
+      {{#if is 'documents'}}{{> enterpriseDocuments}}{{/if}}
+      {{#if is 'organization'}}{{> enterpriseOrg}}{{/if}}
+      {{#if is 'reports'}}{{> enterpriseReports}}{{/if}}
+      {{#if is 'admin'}}{{> enterpriseAdmin}}{{/if}}
+    </section>
+  </main>
+</template>
+
+<template name="enterpriseDashboard">
+  <div class="epm-grid">
+    {{#each metrics}}
+      <article class="epm-card epm-metric"><span class="epm-muted">{{label}}</span><strong>{{value}}</strong></article>
+    {{/each}}
+  </div>
+  <div class="epm-card">
+    <h2>{{t 'progress'}}</h2>
+    {{#each progress}}
+      <div class="epm-progress">
+        <span class="epm-bidi">{{name}}</span>
+        <span class="epm-status">{{statusLabel status}}</span>
+        {{#if hasProgress}}
+          <div class="epm-bar"><span style="{{progressStyle}}"></span></div>
+          <span>{{percent}}%</span>
+        {{else}}
+          <p class="epm-muted">{{t 'noProgress'}}</p>
+        {{/if}}
+      </div>
+    {{else}}<p class="epm-muted">{{t 'empty'}}</p>{{/each}}
+  </div>
+  <div class="epm-card">
+    <h2>{{t 'letters'}}</h2>
+    {{#each letters}}<div><span class="epm-bidi">{{subject}}</span> — {{number}} <span class="epm-status">{{statusLabel status}}</span></div>{{else}}<p class="epm-muted">{{t 'empty'}}</p>{{/each}}
+  </div>
+</template>
+
+<template name="enterpriseProjects">
+  <form class="epm-form js-create-project">
+    <div class="epm-row">
+      <label>{{t 'name'}}<input name="name" required></label>
+      <label>{{t 'code'}}<input name="code" required></label>
+      <label>{{t 'status'}}
+        <select name="status">
+          <option value="planning">{{t 'status-planning'}}</option>
+          <option value="active">{{t 'status-active'}}</option>
+          <option value="on_hold">{{t 'status-on_hold'}}</option>
+          <option value="completed">{{t 'status-completed'}}</option>
+          <option value="cancelled">{{t 'status-cancelled'}}</option>
+        </select>
+      </label>
+      <label>{{t 'budget'}}<input name="budget" type="number" value="0"></label>
+      <label>{{t 'start'}}<input name="startAt" type="date" required></label>
+      <button class="primary" type="submit">{{t 'create'}}</button>
+    </div>
+  </form>
+  <div class="epm-card">
+    <table>
+      <thead><tr><th>{{t 'code'}}</th><th>{{t 'name'}}</th><th>{{t 'status'}}</th><th>{{t 'progress'}}</th></tr></thead>
+      <tbody>
+        {{#each projects}}
+          <tr>
+            <td><button type="button" class="js-open-project" data-id="{{_id}}">{{code}}</button></td>
+            <td class="epm-bidi">{{name}}</td><td><span class="epm-status">{{statusLabel status}}</span></td><td>{{progress}}%</td>
+          </tr>
+        {{else}}<tr><td colspan="4">{{t 'empty'}}</td></tr>{{/each}}
+      </tbody>
+    </table>
+  </div>
+</template>
+
+<template name="enterpriseProject">
+  {{#with project}}
+    <div class="epm-toolbar">
+      <h2><span class="epm-bidi">{{name}}</span> — {{code}}</h2>
+      <div class="epm-row">
+        <button type="button" class="js-open-section" data-section="gantt" data-id="{{_id}}">{{t 'gantt'}}</button>
+        <button type="button" class="js-open-section" data-section="lom" data-id="{{_id}}">{{t 'lom'}}</button>
+        <button type="button" class="js-archive" data-id="{{_id}}">{{t 'archive'}}</button>
+        <button type="button" class="js-copy" data-id="{{_id}}">{{t 'copy'}}</button>
+      </div>
+    </div>
+    <form class="epm-form js-save-project">
+      <input type="hidden" name="_id" value="{{_id}}">
+      <div class="epm-grid-form">
+        <label class="epm-field">{{t 'name'}}<input name="name" value="{{name}}"></label>
+        <label class="epm-field">{{t 'status'}}
+          <select name="status">
+            <option value="planning" selected={{isStatus 'planning'}}>{{t 'status-planning'}}</option>
+            <option value="active" selected={{isStatus 'active'}}>{{t 'status-active'}}</option>
+            <option value="on_hold" selected={{isStatus 'on_hold'}}>{{t 'status-on_hold'}}</option>
+            <option value="completed" selected={{isStatus 'completed'}}>{{t 'status-completed'}}</option>
+            <option value="cancelled" selected={{isStatus 'cancelled'}}>{{t 'status-cancelled'}}</option>
+          </select>
+        </label>
+        <label class="epm-field">{{t 'progress'}}<input name="progress" type="number" min="0" max="100" value="{{progress}}"></label>
+        <label class="epm-field">{{t 'budget'}}<input name="budget" type="number" value="{{budget}}"></label>
+        <button class="primary" type="submit">{{t 'save'}}</button>
+      </div>
+    </form>
+    <div class="epm-card">
+      <h3>{{t 'boards'}}</h3>
+      <form class="js-link-board epm-grid-form">
+        <label class="epm-field">{{t 'boardId'}}<input name="boardId" placeholder="{{t 'boardIdHint'}}" required></label>
+        <button type="submit">{{t 'link'}}</button>
+      </form>
+      <ul class="epm-people">
+        {{#each linkedBoards}}<li><a href="/b/{{_id}}">{{title}}</a></li>{{else}}<li class="epm-muted">{{t 'empty'}}</li>{{/each}}
+      </ul>
+    </div>
+    <div class="epm-card">
+      <h3>{{t 'members'}}</h3>
+      <form class="js-add-member epm-row">
+        <label class="epm-field">{{t 'members'}}
+          <select name="userId">{{#each users}}<option value="{{_id}}">{{username}}</option>{{/each}}</select>
+        </label>
+        <button type="submit">{{t 'add'}}</button>
+      </form>
+      <ul class="epm-people">{{#each memberNames}}<li>{{this}}</li>{{else}}<li class="epm-muted">{{t 'empty'}}</li>{{/each}}</ul>
+    </div>
+    <form class="epm-form js-create-task">
+      <h3>{{t 'tasks'}}</h3>
+      <div class="epm-grid-form">
+        <label class="epm-field">{{t 'name'}}<input name="title" placeholder="{{t 'name'}}" required></label>
+        <label class="epm-field">{{t 'duration'}}<input name="durationDays" type="number" min="0" placeholder="{{t 'duration'}}"></label>
+        <label class="epm-field">{{t 'start'}}<input name="startAt" type="date"></label>
+        <label class="epm-field">{{t 'kind'}}
+          <select name="kind">
+            <option value="task">{{t 'task'}}</option>
+            <option value="milestone">{{t 'milestone'}}</option>
+          </select>
+        </label>
+        <label class="epm-field">{{t 'status'}}
+          <select name="status">
+            <option value="backlog">{{t 'status-backlog'}}</option>
+            <option value="todo">{{t 'status-todo'}}</option>
+            <option value="in_progress">{{t 'status-in_progress'}}</option>
+            <option value="in_review">{{t 'status-in_review'}}</option>
+            <option value="testing">{{t 'status-testing'}}</option>
+            <option value="done">{{t 'status-done'}}</option>
+          </select>
+        </label>
+        <button class="primary" type="submit">{{t 'create'}}</button>
+      </div>
+    </form>
+    <div class="epm-kanban">
+      {{#each columns}}
+        <div class="epm-column" data-status="{{id}}">
+          <strong>{{title}}</strong>
+          {{#each tasks}}
+            <article class="epm-task js-select-task" draggable="true" data-id="{{_id}}">
+              <div class="epm-bidi">{{title}} {{#if parentTaskId}}<span class="epm-muted">· {{t 'subtask'}}</span>{{/if}}</div>
+              <div class="epm-muted">{{labelsText}} · {{spentMinutes}} {{t 'spent'}}</div>
+              {{#each checklist}}<div>{{#if done}}<span class="epm-check">✓</span>{{else}}<span class="epm-check">○</span>{{/if}} {{text}}</div>{{/each}}
+            </article>
+          {{/each}}
+        </div>
+      {{/each}}
+    </div>
+    {{#with selectedTask}}
+      <form class="epm-form js-save-task">
+        <h3>{{title}}</h3>
+        <input type="hidden" name="_id" value="{{_id}}">
+        <label class="epm-field">{{t 'labels'}}<input name="labels" value="{{labelsText}}" placeholder="{{t 'labels'}}"></label>
+        <label class="epm-field">{{t 'spent'}}<input name="spentMinutes" type="number" min="0" value="{{spentMinutes}}"></label>
+        <label class="epm-field">{{t 'checklist'}}<textarea name="checklist" placeholder="{{t 'checklist'}}">{{checklistText}}</textarea></label>
+        <label class="epm-field">{{t 'subtask'}}<input name="subtask" placeholder="{{t 'name'}}"></label>
+        <button class="primary" type="submit">{{t 'save'}}</button>
+      </form>
+    {{/with}}
+  {{else}}<p class="epm-muted">{{t 'empty'}}</p>{{/with}}
+</template>
+
+<template name="enterpriseGantt">
+  {{#unless project}}
+    <div class="epm-card">
+      <h2>{{t 'gantt'}}</h2>
+      {{#each projects}}
+        <button type="button" class="js-pick-project" data-id="{{_id}}"><span class="epm-bidi">{{name}}</span> — {{code}}</button>
+      {{else}}<p class="epm-muted">{{t 'empty'}}</p>{{/each}}
+    </div>
+  {{else}}
+    <div class="epm-card">
+      <div class="epm-toolbar">
+        <h2>{{t 'gantt'}} — <span class="epm-bidi">{{project.name}}</span></h2>
+        <div class="epm-row">
+          <button type="button" class="js-zoom" data-zoom="day">{{t 'day'}}</button>
+          <button type="button" class="js-zoom" data-zoom="week">{{t 'week'}}</button>
+          <button type="button" class="js-zoom" data-zoom="month">{{t 'month'}}</button>
+          <button type="button" class="js-zoom" data-zoom="year">{{t 'year'}}</button>
+          <button type="button" class="js-baseline">{{t 'baseline'}}</button>
+          <button type="button" class="js-reconcile">{{t 'syncCards'}}</button>
+          <button type="button" class="js-gantt-export" data-format="xlsx">{{t 'excel'}}</button>
+          <button type="button" class="js-gantt-export" data-format="pdf">{{t 'pdf'}}</button>
+        </div>
+      </div>
+      <form class="js-dependency epm-grid-form">
+        <label class="epm-field">{{t 'predecessor'}}<select name="predecessorId">{{#each tasks}}<option value="{{_id}}">{{title}}</option>{{/each}}</select></label>
+        <label class="epm-field">{{t 'dependency'}}<select name="type"><option>FS</option><option>SS</option><option>FF</option><option>SF</option></select></label>
+        <label class="epm-field">{{t 'successor'}}<select name="successorId">{{#each tasks}}<option value="{{_id}}">{{title}}</option>{{/each}}</select></label>
+        <label class="epm-field">{{t 'lag'}}<input name="lagDays" type="number" value="0"></label>
+        <button type="submit">{{t 'dependency'}}</button>
+      </form>
+      {{#if hasChart}}
+        <div class="epm-gantt">
+          <div class="epm-gantt-names">
+            <div class="epm-gantt-name epm-gantt-head">{{t 'tasks'}}</div>
+            {{#each bars}}<div class="epm-gantt-name epm-bidi">{{name}} {{#if critical}}<em>{{t 'critical'}}</em>{{/if}}</div>{{/each}}
+          </div>
+          <div class="epm-gantt-scroll">
+            <div class="epm-gantt-scale" style="{{scaleStyle}}">
+              {{#each ticks}}<span class="epm-gantt-tick" style="{{tickStyle}}">{{label}}</span>{{/each}}
+            </div>
+            <div class="epm-gantt-canvas" style="{{scaleStyle}}">
+              {{#each bars}}
+                <div class="epm-gantt-track">
+                  {{#if milestone}}<div class="epm-gantt-milestone" style="{{barStyle}}" title="{{startAt}}"></div>
+                  {{else}}<div class="{{barClass}}" data-id="{{id}}" style="{{barStyle}}" title="{{startAt}}"></div>{{/if}}
+                </div>
+              {{/each}}
+              <svg class="epm-gantt-links" style="{{svgStyle}}">
+                {{#each arrows}}<path d="{{d}}" class="{{arrowClass}}"></path>{{/each}}
+              </svg>
+            </div>
+          </div>
+        </div>
+      {{else}}<p class="epm-muted">{{t 'empty'}}</p>{{/if}}
+      {{#if variance.length}}
+        <p class="epm-muted">{{t 'baseline'}}
+          {{#each variance}}<span> {{id}}: {{startVariance}}d</span>{{/each}}
+        </p>
+      {{/if}}
+    </div>
+  {{/unless}}
+</template>
+
+<template name="enterpriseLom">
+  {{#unless project}}
+    <div class="epm-card">
+      <h2>{{t 'lom'}}</h2>
+      {{#each projects}}
+        <button type="button" class="js-pick-project" data-id="{{_id}}"><span class="epm-bidi">{{name}}</span> — {{code}}</button>
+      {{else}}<p class="epm-muted">{{t 'empty'}}</p>{{/each}}
+    </div>
+  {{else}}
+  <div class="epm-card">
+    <h2>{{t 'lom'}} — <span class="epm-bidi">{{project.name}}</span></h2>
+    <form class="js-lom-template epm-grid-form">
+      <label class="epm-field">{{t 'lom'}}
+        <select name="templateKey">{{#each templates}}<option value="{{key}}">{{name}}</option>{{/each}}</select>
+      </label>
+      <button type="submit">{{t 'create'}}</button>
+    </form>
+    {{#each lists}}
+      <h3>{{name}}</h3>
+      <form class="js-lom-item" data-list="{{_id}}">
+        <table class="epm-sheet">
+          <thead>
+            <tr><th>#</th><th>{{t 'name'}}</th><th>{{t 'quantity'}}</th><th>{{t 'unitPrice'}}</th><th>{{t 'total'}}</th></tr>
+          </thead>
+          <tbody>
+            {{#each items}}
+              <tr>
+                <td>{{itemNumber}}</td>
+                <td class="epm-bidi">{{equipmentName}}</td>
+                <td>{{quantity}}</td>
+                <td>{{unitPrice}}</td>
+                <td>{{totalPrice}}</td>
+              </tr>
+            {{/each}}
+            <tr>
+              <td><input name="itemNumber" placeholder="#" required></td>
+              <td><input name="equipmentName" placeholder="{{t 'name'}}" required></td>
+              <td><input name="quantity" type="number" min="0" placeholder="1" required></td>
+              <td><input name="unitPrice" type="number" min="0" placeholder="0"></td>
+              <td><button type="submit">{{t 'save'}}</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </form>
+      <div class="epm-row">
+        {{#each formats}}<button type="button" class="js-lom-export" data-list="{{../_id}}" data-format="{{this}}">{{this}}</button>{{/each}}
+      </div>
+      <form class="js-lom-import" data-list="{{_id}}">
+        <label class="epm-file">
+          <input class="epm-file-input" type="file" name="file" accept=".csv,.xlsx,text/csv">
+          <span>{{t 'chooseFile'}}</span>
+        </label>
+        <button type="submit">{{t 'mapColumns'}}</button>
+      </form>
+    {{/each}}
+    {{#if importColumns.length}}
+      <form class="epm-form js-lom-map">
+        <h4>{{t 'mapColumns'}}</h4>
+        {{#each importColumns}}
+          <label>{{name}}
+            <select name="map-{{index}}">
+              <option value="">—</option>
+              {{#each fields}}<option value="{{key}}" selected={{selected}}>{{label}}</option>{{/each}}
+            </select>
+          </label>
+        {{/each}}
+        <button type="submit">{{t 'import'}}</button>
+        <pre class="epm-muted">{{preview}}</pre>
+      </form>
+    {{/if}}
+  </div>
+  {{/unless}}
+</template>
+
+<template name="enterpriseChat">
+  <div class="epm-chat">
+    <aside class="epm-card">
+      <form class="js-new-chat">
+        <input name="title" placeholder="{{t 'name'}}">
+        <select name="userId">{{#each users}}<option value="{{_id}}">{{username}}</option>{{/each}}</select>
+        <button type="submit">{{t 'create'}}</button>
+      </form>
+      {{#each conversations}}
+        <button type="button" class="js-open-chat {{chatActive}}" data-id="{{_id}}">
+          <span class="epm-avatar">{{initial}}</span>
+          <span class="epm-bidi">{{title}}</span>
+          <span class="epm-muted">{{kindLabel}}</span>
+        </button>
+      {{/each}}
+      <p class="epm-muted">{{connectionLabel}} {{#if typing}}· {{t 'typing'}}{{/if}}</p>
+    </aside>
+    <div class="epm-card">
+      <div class="epm-messages">
+        {{#each messages}}
+          <article class="{{messageClass}}">
+            <span class="epm-avatar">{{initial}}</span>
+            <div class="epm-bubble">
+              {{#if replySnapshot}}<blockquote class="epm-muted">{{replySnapshot.text}}</blockquote>{{/if}}
+              {{#if forwardSnapshot}}<blockquote class="epm-muted">{{forwardSnapshot.text}}</blockquote>{{/if}}
+              <div class="epm-bidi">{{text}}</div>
+              {{#each attachments}}
+                {{#if audio}}<audio controls src="{{audioUrl}}"></audio>{{else}}<span>{{name}}</span>{{/if}}
+              {{/each}}
+              <time>{{createdAt}}</time>
+            </div>
+            <div class="epm-row">
+              <button type="button" class="js-reply" data-id="{{_id}}">{{t 'reply'}}</button>
+              <button type="button" class="js-forward" data-id="{{_id}}">{{t 'forward'}}</button>
+              <button type="button" class="js-react" data-id="{{_id}}">👍</button>
+              <button type="button" class="js-pin" data-id="{{_id}}">{{t 'pin'}}</button>
+            </div>
+          </article>
+        {{else}}<p class="epm-muted">{{t 'empty'}}</p>{{/each}}
+      </div>
+      {{#if replyTo}}<p class="epm-muted">{{t 'reply'}}: {{replyTo}}</p>{{/if}}
+      {{#if forwardId}}
+        <form class="js-forward-to epm-row">
+          <select name="conversationId">{{#each conversations}}<option value="{{_id}}">{{title}}</option>{{/each}}</select>
+          <button class="primary" type="submit">{{t 'forward'}}</button>
+        </form>
+      {{/if}}
+      <form class="js-send epm-composer">
+        <label class="epm-file">
+          <input class="epm-file-input" type="file" name="file">
+          <span>{{t 'chooseFile'}}</span>
+        </label>
+        <input name="text" autocomplete="off" required placeholder="{{t 'body'}}">
+        <button type="button" class="js-voice">{{voiceLabel}}</button>
+        <button class="primary" type="submit">{{t 'send'}}</button>
+      </form>
+    </div>
+  </div>
+</template>
+
+<template name="enterpriseLetters">
+  <form class="epm-form js-new-letter">
+    <h2>{{t 'letters'}}</h2>
+    <div class="epm-grid-form">
+      <label class="epm-field">{{t 'direction'}}
+        <select name="direction" class="js-letter-direction">
+          <option value="outgoing">{{t 'outgoing'}}</option>
+          <option value="incoming">{{t 'incoming'}}</option>
+        </select>
+      </label>
+      <label class="epm-field">{{t 'subject'}}<input name="subject" required></label>
+      <label class="epm-field">{{t 'externalSender'}}<input name="externalSender"></label>
+      <label class="epm-field">{{t 'externalNumber'}}<input name="externalNumber"></label>
+      <label class="epm-field">{{t 'recipients'}}
+        <select name="recipient">{{#each users}}<option value="{{_id}}">{{username}}</option>{{/each}}</select>
+      </label>
+      <label class="epm-field">{{t 'cc'}}
+        <select name="cc"><option value=""></option>{{#each users}}<option value="{{_id}}">{{username}}</option>{{/each}}</select>
+      </label>
+      <label class="epm-field">{{t 'confidentiality'}}
+        <select name="confidentiality">
+          <option value="public">{{t 'public'}}</option>
+          <option value="internal" selected>{{t 'internal'}}</option>
+          <option value="confidential">{{t 'confidential'}}</option>
+          <option value="secret">{{t 'secret'}}</option>
+        </select>
+      </label>
+      <label class="epm-field">{{t 'priority'}}
+        <select name="priority">
+          <option value="low">{{t 'low'}}</option>
+          <option value="normal" selected>{{t 'normal'}}</option>
+          <option value="high">{{t 'high'}}</option>
+          <option value="urgent">{{t 'urgent'}}</option>
+        </select>
+      </label>
+      <label class="epm-field">{{t 'department'}}
+        <select name="orgUnitId"><option value=""></option>{{#each departments}}<option value="{{_id}}">{{name}}</option>{{/each}}</select>
+      </label>
+      <label class="epm-field">{{t 'due'}}<input name="dueAt" type="date"></label>
+      <label class="epm-field">{{t 'received'}}<input name="receivedAt" type="date"></label>
+      <label class="epm-file">{{t 'attachment'}}
+        <input class="epm-file-input" type="file" name="file">
+        <span>{{t 'chooseFile'}}</span>
+      </label>
+    </div>
+    <label class="epm-field">{{t 'body'}}<textarea name="body" required></textarea></label>
+    <button class="primary" type="submit">{{t 'create'}}</button>
+  </form>
+  <div class="epm-card">
+    {{#each letters}}
+      <article>
+        <button type="button" class="js-open-letter" data-id="{{_id}}"><strong>{{number}}</strong> {{subject}}</button>
+        <span class="epm-status">{{statusLabel status}}</span>
+      </article>
+    {{else}}<p>{{t 'empty'}}</p>{{/each}}
+  </div>
+  {{#with current}}
+    <div class="epm-card">
+      <h3>{{subject}}</h3>
+      <p>{{body}}</p>
+      {{#each attachments}}
+        <button type="button" class="js-letter-file" data-file="{{fileId}}" data-name="{{name}}">{{t 'attachment'}}: {{name}}</button>
+      {{else}}<p class="epm-muted">{{t 'attachment'}} — {{t 'empty'}}</p>{{/each}}
+      <div class="epm-row">
+        {{#each actions}}<button type="button" class="js-letter-status" data-status="{{this}}">{{statusLabel this}}</button>{{/each}}
+        <button type="button" class="js-letter-key">{{t 'signingKey'}}</button>
+        <button type="button" class="js-letter-sign">{{t 'sign'}}</button>
+        <button type="button" class="js-letter-verify">{{t 'verify'}}</button>
+      </div>
+      <form class="js-refer epm-row">
+        <select name="toUserId">{{#each users}}<option value="{{_id}}">{{username}}</option>{{/each}}</select>
+        <input name="instruction" placeholder="{{t 'instruction'}}">
+        <button type="submit">{{t 'refer'}}</button>
+      </form>
+      <form class="js-reply-letter">
+        <textarea name="body" required></textarea>
+        <button type="submit">{{t 'reply'}}</button>
+      </form>
+      <pre>{{verification}}</pre>
+      <ol>{{#each history}}<li>{{seq}} {{action}} {{hash}}</li>{{/each}}</ol>
+    </div>
+  {{/with}}
+</template>
+
+<template name="enterpriseDocuments">
+  <form class="epm-form js-upload">
+    <label class="epm-file">
+      <input class="epm-file-input" type="file" name="file" required>
+      <span>{{t 'chooseFile'}}</span>
+    </label>
+    <button class="primary" type="submit">{{t 'create'}}</button>
+  </form>
+  <div class="epm-card">
+    {{#each documents}}
+      <div>{{name}}
+        {{#each versions}}
+          <button type="button" class="js-download" data-file="{{fileId}}" data-name="{{name}}" data-mime="{{mime}}">v{{n}}</button>
+          <button type="button" class="js-preview" data-file="{{fileId}}" data-name="{{name}}" data-mime="{{mime}}">{{t 'preview'}}</button>
+          {{#unless scan.scanned}}<span class="epm-muted">{{t 'notScanned'}}</span>{{/unless}}
+        {{/each}}
+      </div>
+    {{else}}<p>{{t 'empty'}}</p>{{/each}}
+  </div>
+  {{#if previewUrl}}<object class="epm-card" data="{{previewUrl}}" type="{{previewMime}}" style="width:100%;min-height:360px"></object>{{/if}}
+  {{#if previewText}}<pre class="epm-card">{{previewText}}</pre>{{/if}}
+  {{#if previewNote}}<p class="epm-muted">{{previewNote}}</p>{{/if}}
+  {{#if previewRows.length}}
+    <table class="epm-sheet"><tbody>{{#each previewRows}}<tr>{{#each cells}}<td>{{this}}</td>{{/each}}</tr>{{/each}}</tbody></table>
+  {{/if}}
+</template>
+
+<template name="enterpriseOrg">
+  <form class="epm-form js-department epm-row">
+    <input name="name" placeholder="{{t 'name'}}" required>
+    <input name="code" placeholder="{{t 'code'}}">
+    <button type="submit">{{t 'create'}}</button>
+  </form>
+  <ul>{{#each departments}}<li>{{name}} <span class="epm-muted">{{code}}</span></li>{{/each}}</ul>
+  <form class="epm-form js-import-users">
+    <p class="epm-muted">username,fullname,email,department,position</p>
+    <textarea name="csv" rows="4" placeholder="username,fullname,email,department,position"></textarea>
+    <label class="epm-file">
+      <input class="epm-file-input" type="file" name="file" accept=".csv,.xlsx,text/csv">
+      <span>{{t 'chooseFile'}}</span>
+    </label>
+    <button type="submit">{{t 'import'}}</button>
+  </form>
+  <form class="epm-form js-password epm-row">
+    <select name="userId">{{#each users}}<option value="{{_id}}">{{username}}</option>{{/each}}</select>
+    <input name="password" type="password" autocomplete="new-password">
+    <button type="submit">{{t 'save'}}</button>
+    <button type="button" class="js-disable">Disable</button>
+    <button type="button" class="js-logout">Logout</button>
+  </form>
+</template>
+
+<template name="enterpriseReports">
+  <div class="epm-row">
+    <select class="js-report-kind">
+      <option value="project-status">project-status</option>
+      <option value="overdue-tasks">overdue-tasks</option>
+      <option value="user-performance">user-performance</option>
+      <option value="time-spent">time-spent</option>
+      <option value="lom-cost">lom-cost</option>
+      <option value="letters">letters</option>
+      <option value="activity">activity</option>
+      <option value="security">security</option>
+    </select>
+    <button type="button" class="js-run-report">{{t 'search'}}</button>
+    <button type="button" class="js-export-report" data-format="xlsx">Excel</button>
+    <button type="button" class="js-export-report" data-format="pdf">PDF</button>
+  </div>
+  <div class="epm-card"><table><tbody>{{#each rows}}<tr>{{#each cells}}<td>{{this}}</td>{{/each}}</tr>{{/each}}</tbody></table></div>
+</template>
+
+<template name="enterpriseAdmin">
+  <form class="epm-form js-general">
+    <h3>{{t 'admin'}}</h3>
+    <label>{{t 'name'}}<input name="orgName" value="{{settings.orgName}}"></label>
+    <label>System<input name="systemName" value="{{settings.systemName}}"></label>
+    <button class="primary" type="submit">{{t 'save'}}</button>
+  </form>
+  <form class="epm-form js-security">
+    <h3>{{t 'security'}}</h3>
+    <label>Min length<input name="passwordMinLength" type="number" value="{{settings.passwordMinLength}}"></label>
+    <label>IP allow<input name="ipAllow" value="{{settings.ipAllow}}"></label>
+    <label>IP deny<input name="ipDeny" value="{{settings.ipDeny}}"></label>
+    <label>Rate / min<input name="rateLimitPerMinute" type="number" value="{{settings.rateLimitPerMinute}}"></label>
+    <button type="submit">{{t 'save'}}</button>
+  </form>
+  <form class="epm-form js-tls">
+    <h3>{{t 'certificate'}}</h3>
+    <textarea name="certPem" placeholder="certificate PEM"></textarea>
+    <textarea name="keyPem" placeholder="private key PEM"></textarea>
+    <button type="submit">Install</button>
+    <button type="button" class="js-tls-rollback">Rollback</button>
+    <pre>{{tls}}</pre>
+  </form>
+  <div class="epm-card">
+    <h3>{{t 'monitoring'}}</h3>
+    <button type="button" class="js-monitor">Refresh</button>
+    <pre>{{monitor}}</pre>
+  </div>
+  <div class="epm-card">
+    <h3>{{t 'backup'}}</h3>
+    <button type="button" class="js-backup">{{t 'backup'}}</button>
+    <form class="js-restore">
+      <input type="file" name="file" accept=".bin,application/octet-stream">
+      <input name="confirm" placeholder="RESTORE">
+      <button type="submit">{{t 'restore'}}</button>
+    </form>
+  </div>
+  <form class="epm-form js-webhook epm-row">
+    <input name="url" placeholder="https://hooks.example.com/wekan" required>
+    <button type="submit">Webhook</button>
+  </form>
+  <p class="epm-muted">LDAP, Active Directory, OIDC, SAML and TOTP stay in the WeKan admin panel. This page stores enterprise policy and shows whether those packages are present. Applying a certificate needs a reverse-proxy reload; the private key is never shown again.</p>
+</template>

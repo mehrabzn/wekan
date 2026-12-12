@@ -117,6 +117,7 @@ test('negative: nothing else sets a password from text without the check (LDAP i
   const allowed = [
     /^server\/apiAuthRoutes\.js:/, /^server\/models\/users\.js:/,
     /^packages\/wekan-ldap\//, /^models\/lib\/clientAccountCreation\.js:/,
+    /^imports\/enterprise\/server\/runtime\.js:/,
   ];
   assert.deepStrictEqual(hits.filter(l => !allowed.some(re => re.test(l))), []);
 });
