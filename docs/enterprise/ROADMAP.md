@@ -1,24 +1,24 @@
 # Roadmap
 
-The phase numbers are the ones in the Persian specification, section 21.
-Work stays on the WeKan Meteor/MongoDB architecture described in
-`ARCHITECTURE.md`.
+The phase numbers are section 21 of the Persian specification.
+The status matches `PROGRESS.md` after round 6. A phase is not done
+while a row there is still partial or missing.
 
-| Phase | Spec | Mapping onto WeKan | State |
+| Phase | Spec | What is in the tree | State |
 | --- | --- | --- | --- |
-| 1 | Requirements and architecture | This document and `ARCHITECTURE.md` | Done |
-| 2 | Data model | `enterprise_*` Mongo collections. No second database. | Done for the enterprise documents. WeKan collections are unchanged. |
-| 3 | UI system | Enterprise shell: RTL, Persian/English, Jalali/Gregorian entry, light/dark. WeKan's own screens keep their current UI, with the fork's dark colors available as an opt-in class. | Partial |
-| 4 | Authentication and RBAC | New dynamic grants enforced in the service and in `enterprise.invoke`. Login still uses WeKan accounts, 2FA, LDAP, OIDC and SAML. | Enterprise RBAC done. Authentication providers are WeKan's, not a new stack. |
-| 5 | Users and organization | Departments, positions, profiles, disable, session revoke, CSV import, password set. | Partial. No Excel user import. Imported users have no known password until an admin sets one. |
-| 6 | Projects and Kanban | Enterprise projects link to existing boards. Enterprise tasks have their own status columns. Full card UI remains WeKan. | Partial. Checklist, subtask and time fields are accepted by `tasks.upsert` and are not all on the project form. |
-| 7 | Gantt | CPM with FS/SS/FF/SF, critical path, baseline, variance, drag reschedule, card date write-back, XLSX and PDF. | Algorithm and API tested. The chart UI was not exercised in a browser. |
-| 8 | Chat | Mongo plus `/enterprise-ws`, with DDP fallback. | Core path implemented. Voice is a 5 second MediaRecorder clip, not a call. Browser not exercised. |
-| 9 | Correspondence | Workflow, numbers, referral, reply, hash chain, Ed25519. | Core path tested. The form does not upload letter files or split incoming/outgoing into two wizards (`direction` exists on the API). |
-| 10 | LOM | Templates, items, validation, CSV and simple XLSX import, ten export formats, versions. | API tested. Import mapping in the UI is automatic for four English headers, not a full column picker. |
-| 11 | Documents | Versions and ACL, private disk storage, authenticated download. | API tested. No in-browser preview (PDF.js is not wired to these files). |
-| 12 | Security administration | Password policy for enterprise password changes, IP allow/deny on login and enterprise calls, rate limit, TLS store/validate/rollback, monitoring snapshot, encrypted backup. | Partial. CSP, HSTS and HTTPS redirect are nginx settings, not applied by saving a checkbox. No antivirus scan of uploads. No in-app Let's Encrypt. |
-| 13 | Dashboard and reports | Counts from real collections. Report tables export to XLSX and PDF. | Dashboard and the listed reports exist. Charts are CSS bars of stored progress, not a separate analytics warehouse. |
-| 14 | Tests | `node tests/enterprise.test.cjs` covers the domain. The full WeKan Meteor suite was not run. | Partial |
-| 15 | Docker | `deploy/docker-compose.yml` and `deploy/Dockerfile`. | Files written. The image was not built here. |
-| 16 | Documentation | `docs/enterprise/` | Done for the behavior that exists, including the gaps above. |
+| 1 | Requirements and architecture | `ARCHITECTURE.md` and this file | Done |
+| 2 | Data model | `enterprise_*` collections in the same MongoDB database | Done for those collections |
+| 3 | UI system | Enterprise shell: RTL, Persian/English, Jalali, light/dark | Partial. No collapsible sidebar or global search. |
+| 4 | Authentication and RBAC | Enterprise grants on `enterprise.invoke`. Login is WeKan, including its LDAP, OIDC, SAML and TOTP. | Enterprise RBAC done. Providers are WeKan's. |
+| 5 | Users and organization | Departments, disable, logout, CSV and Excel import, password set | Partial. Excel import is implemented and was not repeated in the browser this round. |
+| 6 | Projects and Kanban | Projects, board link, status columns, drag, checklist, spent minutes, subtask | Partial. No project dependency and no card detail page. Drag, checklist and subtask were stored in the browser this round. |
+| 7 | Gantt | CPM, critical path, baseline, Jalali PDF chart, Excel | Done for the chart and the exports that were opened. |
+| 8 | Chat | Messages, reply, forward, pin, react, voice file | Partial. Voice was stored and a player was shown. The clip length was 0:00 on a fake microphone. |
+| 9 | Correspondence | Incoming/outgoing form, attachment field, refer, reply, Ed25519, hash chain | Partial. Signing was verified. A new letter with a file was not created this round. |
+| 10 | LOM | Templates, items, column-mapping form, ten export formats | Partial. Mapping UI exists and was not used with a new file this round. |
+| 11 | Documents | Versions, DOCX and XLSX preview through LibreOffice, text fallback | Partial. XLSX preview returned a PDF plus the extracted row. |
+| 12 | Security administration | Password policy, IP lists, rate limit, certificate install and rollback, ClamAV, monitoring, encrypted backup | Partial. Let's Encrypt was not issued. |
+| 13 | Dashboard and reports | Counts, progress, letters, activity, member performance, notifications, report export | Partial. The new dashboard blocks ship in this round. Not every report kind was clicked. |
+| 14 | Tests | `tests/enterprise.test.cjs` (11 tests) | Partial. `meteor test` was not run. |
+| 15 | Docker | Compose app, MongoDB, nginx. Proxy waits for the app health check. | Done for the stack that was booted. |
+| 16 | Documentation | `docs/enterprise/`, including install, upgrade, and this roadmap | Done for the behavior this round records, including the gaps. |

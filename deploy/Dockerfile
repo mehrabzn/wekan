@@ -4,6 +4,17 @@
 
 FROM node:22-bookworm
 
+# Optional corporate proxy. `docker compose build --build-arg HTTP_PROXY=...`
+# does not start the containers. `up -d` does.
+ARG HTTP_PROXY
+ARG HTTPS_PROXY
+ARG http_proxy
+ARG https_proxy
+ENV HTTP_PROXY=${HTTP_PROXY} \
+    HTTPS_PROXY=${HTTPS_PROXY} \
+    http_proxy=${http_proxy} \
+    https_proxy=${https_proxy}
+
 RUN apt-get update \
   && apt-get install -y --no-install-recommends \
     curl ca-certificates python3 make g++ git \

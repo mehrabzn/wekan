@@ -1442,7 +1442,11 @@ function createEnterpriseService(options = {}) {
       const allowedConversations = new Set(conversations.filter(row => (row.participantIds || []).includes(auth.userId) || allows(auth, 'chat.manage')).map(row => row._id));
       const messages = (await db.find('messages', {})).filter(message => allowedConversations.has(message.conversationId));
       const notifications = await db.find('notifications', { userId: auth.userId });
-      return summarize({ projects, tasks, letters: visibleLetters, messages, notifications, userId: auth.userId, now: deps.now() });
+      const auditRows = await db.find('audit', {});
+      const audit = allows(auth, 'audit.read') ? auditRows : auditRows.filter(row => row.actorId === auth.userId);
+      return summarize({
+        projects, tasks, letters: visibleLetters, messages, notifications, audit, userId: auth.userId, now: deps.now(),
+      });
     },
     async report(auth, kind, input) {
       gate(auth, 'reports.read');

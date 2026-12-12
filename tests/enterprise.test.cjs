@@ -448,6 +448,34 @@ test('office preview keeps extracted text when layout conversion is absent, and 
   assert.equal(layout.fallback, 'text');
 });
 
+test('dashboard lists recent activity, member performance and notifications', async () => {
+  const { summarize } = require('../imports/enterprise/lib/dashboard');
+  const summary = summarize({
+    now: new Date('2026-12-12T08:00:00Z'),
+    userId: 'admin',
+    projects: [{ _id: 'p', name: 'شبکه', status: 'active', progress: 40, archived: false }],
+    tasks: [
+      { projectId: 'p', status: 'done', assigneeIds: ['sara'], deletedAt: null },
+      { projectId: 'p', status: 'todo', assigneeIds: ['sara'], deletedAt: null },
+    ],
+    letters: [],
+    messages: [],
+    notifications: [
+      { _id: 'n1', userId: 'admin', title: 'مهلت', body: 'نزدیک است', readAt: null, createdAt: '2026-12-12T07:00:00Z' },
+    ],
+    audit: [
+      { at: '2026-12-12T07:30:00Z', actorId: 'admin', action: 'projects.update', entity: 'project' },
+    ],
+  });
+  assert.equal(summary.recentActivity[0].action, 'projects.update');
+  assert.equal(summary.memberPerformance[0].userId, 'sara');
+  assert.equal(summary.memberPerformance[0].done, 1);
+  assert.equal(summary.memberPerformance[0].tasks, 2);
+  assert.equal(summary.notificationItems[0].title, 'مهلت');
+  assert.equal(summary.notificationItems[0].read, false);
+  assert.equal(summary.unreadNotifications, 1);
+});
+
 test('a positive malware scan is refused and a clean scan is stored', async () => {
   const { verdictFromStatus } = require('../imports/enterprise/lib/malwareScan');
   assert.equal(verdictFromStatus(1, '/usr/bin/clamscan').clean, false);

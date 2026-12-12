@@ -1,5 +1,19 @@
 'use strict';
 
+function performanceRows(tasks, doneTask) {
+  const byUser = new Map();
+  for (const task of tasks) {
+    if (task.deletedAt) continue;
+    for (const userId of task.assigneeIds || []) {
+      const row = byUser.get(userId) || { userId, tasks: 0, done: 0 };
+      row.tasks += 1;
+      if (doneTask.has(task.status)) row.done += 1;
+      byUser.set(userId, row);
+    }
+  }
+  return [...byUser.values()].slice(0, 8);
+}
+
 function summarize(input) {
   const now = input.now instanceof Date ? input.now : new Date(input.now || Date.now());
   const projects = input.projects || [];
@@ -28,6 +42,12 @@ function summarize(input) {
     unreadNotifications: notifications.filter(note => note.userId === userId && !note.readAt).length,
     recentLetters: letters.slice().sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt)).slice(0, 5)
       .map(letter => ({ _id: letter._id, number: letter.number, subject: letter.subject, status: letter.status })),
+    recentActivity: (input.audit || []).slice().sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, 8)
+      .map(row => ({ at: row.at, actorId: row.actorId, action: row.action, entity: row.entity || '' })),
+    memberPerformance: performanceRows(tasks, doneTask),
+    notificationItems: notifications.filter(note => note.userId === userId)
+      .slice().sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 8)
+      .map(note => ({ _id: note._id, title: note.title, body: note.body || '', read: !!note.readAt, at: note.createdAt })),
     projectProgress: projects.filter(project => !project.archived).map(project => ({
       _id: project._id,
       name: project.name,
@@ -37,4 +57,4 @@ function summarize(input) {
   };
 }
 
-module.exports = { summarize };
+module.exports = { summarize, performanceRows };

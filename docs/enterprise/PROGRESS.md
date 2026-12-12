@@ -1,90 +1,47 @@
 # Progress
 
-Updated after round 5 on `mehrabzn/wekan`. The enterprise layer is the
-commit that added it, plus the export, preview, scan, and compose work
-recorded below.
+Round 6, compared with the Persian specification section by section.
+A line is done only when the server stores it and a test or a browser
+action showed the result. Screenshots are in the run artifacts.
 
-A feature is "done" only when the server stores it and a test or a browser
-action showed the real result. Screenshots are under the run artifacts.
+## Spec comparison
 
-## What was run
-
-- `node --test tests/enterprise.test.cjs` — 10 tests, all passed. They cover
-  the critical path, Persian Gantt headers and Jalali dates, the chart
-  drawing operators in the PDF, report localization, office preview with and
-  without a converter, and a malware rejection.
-- The full Meteor `meteor test` suite was not run. The Meteor CLI is not
-  installed on this machine. The image build did run `meteor build`.
-- Docker Compose project `enterprise` came up with MongoDB, the app, and
-  nginx on the default bridge. `GET /enterprise-api/health` through nginx
-  returned `{"ok":true,"service":"enterprise"}`.
-- The first account was registered in the browser at `/sign-up` as `admin`
-  and landed on All Boards as that user. With `ENTERPRISE_SEED_DEMO=1` the
-  database then held پروژه `شبکه فیبر نوری` (55%) and `طرح پایلوت مخابرات`
-  (0%).
-- Gantt PDF and XLSX were downloaded from the Gantt page. The PDF was opened
-  with poppler. It shows the Jalali axis, red critical bars, a blue
-  non-critical bar, dependency curves, and a red milestone diamond, plus the
-  Persian table (`بله` / `خیر`, no `T`/`Z` time suffix).
-- Reports were opened in the browser. Excel and PDF downloads were produced.
-  The xlsx preamble is `وضعیت پروژه‌ها` and the status cell is `فعال`.
-- DOCX preview in the browser showed Chromium's PDF viewer with the
-  converted page and, under it, the extracted paragraph.
-- EICAR uploaded as `eicar.txt` was refused. The page showed
-  `The malware scanner rejected this file. فایل توسط ضدویروس رد شد.`
-  `clamscan` inside the image also prints `Eicar-Signature FOUND`.
-- `deploy/scripts/backup.sh` wrote a mongodump and the file volume.
-  `deploy/scripts/restore.sh` put the project, the chat message, the card,
-  and the DOCX back. The DOCX sha256 matched the pre-wipe checksum.
-- A fresh `git clone https://github.com/mehrabzn/wekan.git` of this commit,
-  then the Installation commands, built from cache and became healthy.
-  Registering the first account and opening `/enterprise` showed the Persian
-  shell. Container TCP to `mongodb:27017` succeeded.
-
-## Modules
-
-| Module | Status | Evidence |
+| Spec | Status | Evidence |
 | --- | --- | --- |
-| Dynamic RBAC | Done | Unchanged. Server checks. Unit test still passes. |
-| Projects | Done | Browser created the first admin, then seed stored two Persian projects. Dashboard shows 55% and the empty-progress sentence. |
-| Project copy of boards | Done in unit test | The copy adapter is still covered by `tests/enterprise.test.cjs`. Not repeated in this browser pass. |
-| Enterprise task board | Done | Project page shows کابل‌کشی. Drag was not repeated in this pass. |
-| Gantt page | Done | Browser chart: red critical bars, green non-critical bar, curves, milestone diamond. |
-| Gantt PDF/XLSX | Done | Persian headers, Jalali dates, `بله`/`خیر`, and a drawn chart in the PDF the button downloaded. English export stays Gregorian with `yes`. |
-| Reports | Done for the status report | Page opened. Excel and PDF downloaded. Other report kinds were not each clicked. |
-| Chat | Partial | Seeded Persian message is on the page. Voice recording was not repeated. |
-| Letters | Partial | Seeded incoming letter is listed. Signing was not repeated in this pass. The unit test still covers the hash chain. |
-| LOM | Done for the seeded row | Equipment table shows کابل فیبر ۲۴ کر. Import mapping was not repeated. |
-| Documents | Done for DOCX layout preview | LibreOffice PDF is shown in the viewer and the extracted text remains under it. XLSX layout was not given its own screenshot; the same converter is used. |
-| Dashboard | Done | Counts, 55% bar, zero-progress sentence, Persian status. |
-| Malware scan | Done in the image | ClamAV signatures are in the image (`main.cvd`, `daily.cvd`, `bytecode.cvd`). EICAR upload is rejected. A clean file is still stored. Without a scanner the code still saves the file as not scanned. |
-| Backup | Done | Host scripts were executed. Database rows and the DOCX bytes came back. |
-| Docker image | Done for bridge networking | App, MongoDB, and nginx. Health through nginx. Image about 9.6 GB. |
-| LDAP / OIDC / SAML / TOTP | Already in WeKan | Not reimplemented. |
-| Let's Encrypt | Missing | `issue-cert.sh` still refuses to run without a public name and email. Not run. |
+| 1 Principles | Partial | Persian/English, RTL, Jalali, on-prem Docker, RBAC on enterprise methods, audit rows. Not every button in WeKan's own UI was retested. No Redis, Postgres, or a separate public API product. |
+| 2 Dashboard | Partial | Counts, progress bars, recent letters were already shown. Round 6 adds recent audit activity, member performance (done/assigned), and the notification list with mark-read. Unit test covers the numbers. The new blocks are on the page after this image is running. |
+| 3 Projects | Partial | Create, status, progress, budget, archive, copy, board link, members. No project-to-project dependency. Confidentiality and goals are accepted by the update API and are not a full form. |
+| 4 Kanban | Partial | Columns, drag onto Done stored `status: done` for کابل‌کشی (screenshot `task-drag`). Checklist, 45 minutes, and subtask آزمایش فیبر are stored on نصب تجهیزات (`task-checklist`). No per-card detail route, no multi-assignee picker, no card file upload, no advanced filter. |
+| 5 Gantt | Done for the chart that was opened | Bars, critical path, FS links, baseline API, Jalali PDF with the drawn chart, Excel. Zoom buttons change the scale. Drag-to-reschedule on the chart was not repeated this round. |
+| 6 Chat | Partial | Text, reply, forward, react, pin are in the UI. A voice clip `voice.webm` was stored and the thread shows a player (`chat-voice`). The player reads 0:00 because the browser used a fake microphone. Online presence and typing are not a full directory. |
+| 7 Letters | Partial | Incoming letter, number, refer, reply, hash chain. Ed25519 sign returned `intact: true` and a signature row (`letter-signed`). The create form has direction and a file field. A new letter with an attachment was not created in this browser pass. |
+| 8 LOM | Partial | Templates, one equipment row, ten export formats in the API test. The column-mapping form exists after inspect. It was not exercised with a new file this round. No logo or page numbers on the Excel export. |
+| 9 Users and org | Partial | Department, disable, force logout, password set, CSV and Excel import on the organization form and in `importUsers`. Excel import was not repeated in the browser this round. LDAP/OIDC/SAML stay in WeKan. |
+| 10 RBAC | Done for enterprise calls | Preset roles and `enterprise.invoke` checks. Unit test still passes. Not every WeKan method is behind these grants. |
+| 11 Admin | Partial | Org name, password length, IP lists, rate limit, certificate install/rollback, monitoring JSON, encrypted collection backup. ClamAV scan is in the image. Let's Encrypt was not issued. CSP, HSTS, and HTTPS redirect are not applied by a checkbox. No scheduled backup. |
+| 12 Files | Partial | Upload, download, versions, DOCX and XLSX layout preview. `preview.xlsx` shows a PDF object plus the extracted row کابل فیبر / 12 (`xlsx-layout-preview`). The PDF pane was dark in the headless shot; the extracted sheet was readable. No file search. |
+| 13 Notifications | Partial | Stored on send, deadline scan, and letter status. The dashboard lists them and mark-read calls `notifications.read`. Email is sent only when `MAIL_URL` is set. No separate notification preferences screen. |
+| 14 Reports | Partial | The eight kinds exist. Project status was opened and exported to Excel and PDF in round 5. The other kinds were not each clicked this round. |
+| 15 UI | Partial | RTL, Persian, light/dark, Jalali. Not a collapsible sidebar, global search, breadcrumbs, or pagination. |
+| 16 Architecture | Done as a choice | Stays on WeKan (Meteor, MongoDB, Blaze) plus nginx. The spec's React/Nest/Postgres suggestion was not adopted. |
+| 17 Security | Partial | Password policy on enterprise password changes, IP check, rate limit, upload type and size, malware scan, webhook SSRF check, audit. No separate CORS admin. |
+| 18 Tests | Partial | `node --test tests/enterprise.test.cjs` — 11 passed, including the new dashboard summary. `meteor test` was not run. |
+| 19 Deploy | Partial | Compose, health check, backup, restore, upgrade guide. Log rotation and a scheduled backup are not in the image. |
+| 20 Docs | Partial | The enterprise doc set exists. This file and the roadmap match this round. |
+| 21 Phases | See roadmap | Roadmap states match this table. |
+| 22 Delivery bar | Not met | Several modules are still partial. They are not marked done. |
 
-## Board card
+## Round 6 code
 
-The first seed on the image built before this fix logged
-`demo board failed User ID is required in cards insertAsync`. The board and
-the list were created; the card was not. The seed now passes `userId`.
-The board screenshot shows `کابل‌کشی ایستگاه شمال`. Recreating the app from
-the image built after that change, with demo seed on, stored that same card
-title and did not log the failure.
+- Dashboard summary now includes `recentActivity`, `memberPerformance`, and `notificationItems`. Mark-read is a button on the dashboard. After upgrading the running stack, `/enterprise` showed فعالیت‌های اخیر with `tasks.upsert` and `letters.key`. Member performance and the notification list were empty because no task has an assignee and no notification row exists. The counts are covered by the unit test.
+- The upgrade kept `شبکه فیبر نوری`, 5 tasks, 2 documents, the Ed25519 signature, and the voice message. Health returned `{"ok":true,"service":"enterprise"}`. nginx started only after the app was healthy.
+- ClamAV is started in the background so a foreground `clamd` cannot keep Node from listening.
+- nginx waits until the app health check passes.
+- The image build accepts `HTTP_PROXY` and `HTTPS_PROXY`.
+- Install and upgrade docs say `docker compose build` does not start containers, and that a 502 while `health: starting` means port 3000 is not open yet.
 
-## Bridge networking
+## Still missing
 
-Container DNS worked immediately (`mongodb` resolved). TCP between containers
-did not, until this VM's leftover `iptables-legacy` `FORWARD` policy `DROP`
-was set to `ACCEPT`. Docker 29 had written the bridge rules with nftables, so
-the legacy table dropped the packets. That command is not an install step.
-See Troubleshooting.
-
-## Tests not finished
-
-`meteor test` was not started. The Meteor CLI is not installed here.
-
-`node tests/run-node-suites.cjs` was started. When this note was written it
-had passed 1200 of 2390 files and had not finished. One line in that log
-says a GitLab archive step failed with `spawnSync git EPIPE`. That run is
-not a result for the Meteor test suite.
+- Let's Encrypt was not issued. There is no public name on this machine.
+- Project-to-project dependencies, a card detail page, scheduled backups, and a notification preference screen.
+- `meteor test` was not run. The Meteor CLI is not installed here.

@@ -71,10 +71,22 @@ only works on that machine.
 
 ## Start
 
-From the repository root:
+`docker compose build` only builds the image. It does not create or start
+containers. `up -d` starts them. One command does both:
 
 ```sh
 docker compose --env-file /etc/enterprise/wekan.env -f deploy/docker-compose.yml up -d --build
+```
+
+Behind an HTTP proxy, pass the proxy into the image build. The proxy is used
+by apt, Meteor and freshclam. It is not stored in the env file and it is not
+used by the running containers:
+
+```sh
+docker compose --env-file /etc/enterprise/wekan.env -f deploy/docker-compose.yml build \
+  --build-arg HTTP_PROXY=http://proxy.example:3128 \
+  --build-arg HTTPS_PROXY=http://proxy.example:3128
+docker compose --env-file /etc/enterprise/wekan.env -f deploy/docker-compose.yml up -d
 ```
 
 The first build compiles Meteor and downloads the ClamAV signature database,
@@ -82,15 +94,25 @@ LibreOffice, and Chromium. It needs outbound network access and several
 gigabytes of disk. Later builds reuse Docker's cache when the source has
 not changed.
 
-Watch the app until it is healthy:
+The entrypoint starts ClamAV in the background and then Node. nginx is not
+started until the app's health check passes, so a curl during the first
+minute often fails to connect rather than returning JSON. On a round 5
+install, nginx starts immediately and `curl http://127.0.0.1/enterprise-api/health`
+returns **502** while `enterprise-wekan-1` is still `health: starting`.
+nginx's log says `connect() failed (111: Connection refused)` because nothing
+is listening on port 3000 yet. Wait until the service is healthy. The first
+boot after the image exists is often one to three minutes, and the health
+check allows up to about fourteen minutes (`start_period` 120s, then 40
+tries every 20s).
 
 ```sh
 docker compose -p enterprise ps
 curl -fsS http://127.0.0.1/enterprise-api/health
 ```
 
-A healthy process returns `{"ok":true,"service":"enterprise"}`. The first
-boot can take a few minutes after the image exists.
+A healthy process returns `{"ok":true,"service":"enterprise"}`. If the status
+stays `health: starting` past that window, read
+`docker compose -p enterprise logs wekan`.
 
 ## First administrator
 
@@ -136,9 +158,12 @@ Keep `/etc/enterprise/kek` with the backup, outside the dump.
 
 ## Common problems
 
-**Health check does not answer yet.** `docker compose -p enterprise ps` shows
-the app as `health: starting` while Meteor opens MongoDB. Wait, then read
-`docker compose -p enterprise logs wekan`.
+**Health check returns 502, or the connection is refused.** The image is
+built, and `up -d` has started the three containers, but Node is not
+listening yet. `docker compose build` does not start them. While
+`enterprise-wekan-1` is `health: starting`, nginx on a round 5 stack returns
+502 (`Connection refused` to port 3000). Wait until `ps` shows `healthy`,
+often one to three minutes, then curl again.
 
 **`/enterprise` redirects to sign-in.** Sign in, then open it again.
 

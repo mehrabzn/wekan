@@ -68,6 +68,23 @@
     <h2>{{t 'letters'}}</h2>
     {{#each letters}}<div><span class="epm-bidi">{{subject}}</span> — {{number}} <span class="epm-status">{{statusLabel status}}</span></div>{{else}}<p class="epm-muted">{{t 'empty'}}</p>{{/each}}
   </div>
+  <div class="epm-card">
+    <h2>{{t 'activity'}}</h2>
+    {{#each activity}}<div><span class="epm-bidi">{{action}}</span> <span class="epm-muted">{{entity}} · {{actorId}}</span></div>{{else}}<p class="epm-muted">{{t 'empty'}}</p>{{/each}}
+  </div>
+  <div class="epm-card">
+    <h2>{{t 'performance'}}</h2>
+    {{#each performance}}<div>{{userId}} <span class="epm-muted">{{done}} / {{tasks}}</span></div>{{else}}<p class="epm-muted">{{t 'empty'}}</p>{{/each}}
+  </div>
+  <div class="epm-card">
+    <h2>{{t 'notifications'}}</h2>
+    {{#each notes}}
+      <div>
+        <span class="epm-bidi">{{title}}</span>
+        {{#unless read}}<button type="button" class="js-read-note" data-id="{{_id}}">{{t 'markRead'}}</button>{{/unless}}
+      </div>
+    {{else}}<p class="epm-muted">{{t 'empty'}}</p>{{/each}}
+  </div>
 </template>
 
 <template name="enterpriseProjects">
