@@ -36,6 +36,10 @@ action showed the real result. Screenshots are under the run artifacts.
 - `deploy/scripts/backup.sh` wrote a mongodump and the file volume.
   `deploy/scripts/restore.sh` put the project, the chat message, the card,
   and the DOCX back. The DOCX sha256 matched the pre-wipe checksum.
+- A fresh `git clone https://github.com/mehrabzn/wekan.git` of this commit,
+  then the Installation commands, built from cache and became healthy.
+  Registering the first account and opening `/enterprise` showed the Persian
+  shell. Container TCP to `mongodb:27017` succeeded.
 
 ## Modules
 
@@ -76,7 +80,11 @@ was set to `ACCEPT`. Docker 29 had written the bridge rules with nftables, so
 the legacy table dropped the packets. That command is not an install step.
 See Troubleshooting.
 
-## Tests not run
+## Tests not finished
 
-The Meteor test runner was not started. Node suites other than
-`tests/enterprise.test.cjs` were not re-run in this pass.
+`meteor test` was not started. The Meteor CLI is not installed here.
+
+`node tests/run-node-suites.cjs` was started. When this note was written it
+had passed 1200 of 2390 files and had not finished. One line in that log
+says a GitLab archive step failed with `spawnSync git EPIPE`. That run is
+not a result for the Meteor test suite.

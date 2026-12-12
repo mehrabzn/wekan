@@ -47,8 +47,13 @@ sudo mkdir -p /etc/enterprise
 sudo openssl rand -hex 32 | sudo tee /etc/enterprise/kek >/dev/null
 sudo chmod 600 /etc/enterprise/kek
 sudo cp deploy/env.example /etc/enterprise/wekan.env
+sudo chown "$USER" /etc/enterprise/wekan.env
 sudo chmod 600 /etc/enterprise/wekan.env
 ```
+
+The env file is read by the account that runs `docker compose`, so that
+account has to own it. The key file stays root-owned; the container reads
+it.
 
 Edit `/etc/enterprise/wekan.env`. Set `ROOT_URL` to the address users type
 in the browser, including the port if it is not 80. For a machine you open
